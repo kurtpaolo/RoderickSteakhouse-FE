@@ -1,0 +1,258 @@
+<script setup>
+import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
+import { ChevronDown, Check } from 'lucide-vue-next'
+
+const props = defineProps({
+  modelValue: {
+    type: [String, Number, null],
+    default: null,
+  },
+  options: {
+    type: Array,
+    default: () => [],
+  },
+  placeholder: {
+    type: String,
+    default: 'Select option',
+  },
+  emptyText: {
+    type: String,
+    default: 'No options available',
+  },
+  disabled: {
+    type: Boolean,
+    default: false,
+  },
+  error: {
+    type: Boolean,
+    default: false,
+  },
+  mono: {
+    type: Boolean,
+    default: false,
+  },
+  triggerClass: {
+    type: String,
+    default: '',
+  },
+})
+
+const emit = defineEmits(['update:modelValue', 'change'])
+
+const isOpen = ref(false)
+const triggerRef = ref(null)
+const menuRef = ref(null)
+const menuStyle = ref({})
+const highlightedIndex = ref(-1)
+
+const isSelected = (val) => {
+  if (val === props.modelValue) return true
+  if (val === null || val === undefined || val === '' || props.modelValue === null || props.modelValue === undefined || props.modelValue === '') {
+    return false
+  }
+  return String(val) === String(props.modelValue)
+}
+
+const selectedOption = computed(() => {
+  return props.options.find(opt => isSelected(opt.value)) || null
+})
+
+const displayLabel = computed(() => {
+  if (selectedOption.value) return selectedOption.value.label
+  if (props.options.length === 0 && props.emptyText) return props.emptyText
+  return props.placeholder
+})
+
+const updatePosition = () => {
+  const el = triggerRef.value
+  if (!el) return
+  const rect = el.getBoundingClientRect()
+  const spaceBelow = window.innerHeight - rect.bottom
+  const menuHeight = Math.min(240, Math.max(44, props.options.length * 36 + 10))
+  const openUpward = spaceBelow < menuHeight + 12 && rect.top > spaceBelow
+
+  menuStyle.value = {
+    position: 'fixed',
+    left: `${rect.left}px`,
+    width: `${rect.width}px`,
+    ...(openUpward
+      ? { bottom: `${window.innerHeight - rect.top + 4}px` }
+      : { top: `${rect.bottom + 4}px` }),
+  }
+}
+
+const attachListeners = () => {
+  document.addEventListener('pointerdown', handleClickOutside)
+  window.addEventListener('resize', handleViewportChange)
+  window.addEventListener('scroll', handleViewportChange, true)
+}
+
+const detachListeners = () => {
+  document.removeEventListener('pointerdown', handleClickOutside)
+  window.removeEventListener('resize', handleViewportChange)
+  window.removeEventListener('scroll', handleViewportChange, true)
+}
+
+const openMenu = async () => {
+  if (props.disabled) return
+  isOpen.value = true
+  const currentIdx = props.options.findIndex(o => isSelected(o.value) && !o.disabled)
+  highlightedIndex.value = currentIdx >= 0 ? currentIdx : props.options.findIndex(o => !o.disabled)
+  attachListeners()
+  await nextTick()
+  updatePosition()
+}
+
+const closeMenu = () => {
+  if (!isOpen.value) return
+  isOpen.value = false
+  detachListeners()
+}
+
+const toggleMenu = () => {
+  if (isOpen.value) {
+    closeMenu()
+  } else {
+    openMenu()
+  }
+}
+
+const selectOption = (opt) => {
+  if (!opt || opt.disabled) return
+  emit('update:modelValue', opt.value)
+  emit('change', opt.value)
+  closeMenu()
+  triggerRef.value?.focus()
+}
+
+const moveHighlight = (step) => {
+  if (props.options.length === 0) return
+  let idx = highlightedIndex.value
+  for (let i = 0; i < props.options.length; i++) {
+    idx = (idx + step + props.options.length) % props.options.length
+    if (!props.options[idx].disabled) {
+      highlightedIndex.value = idx
+      break
+    }
+  }
+}
+
+const handleKeydown = (e) => {
+  if (props.disabled) return
+  if (e.key === 'Escape') {
+    if (isOpen.value) {
+      e.preventDefault()
+      closeMenu()
+    }
+    return
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault()
+    if (!isOpen.value) openMenu()
+    else moveHighlight(1)
+    return
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault()
+    if (!isOpen.value) openMenu()
+    else moveHighlight(-1)
+    return
+  }
+  if (e.key === 'Enter' || e.key === ' ') {
+    if (isOpen.value) {
+      e.preventDefault()
+      const opt = props.options[highlightedIndex.value]
+      if (opt && !opt.disabled) selectOption(opt)
+    } else if (e.key === ' ') {
+      e.preventDefault()
+      openMenu()
+    }
+  }
+}
+
+const handleClickOutside = (e) => {
+  if (!isOpen.value) return
+  if (triggerRef.value?.contains(e.target) || menuRef.value?.contains(e.target)) return
+  closeMenu()
+}
+
+const handleViewportChange = (e) => {
+  if (!isOpen.value) return
+  if (e?.type === 'scroll' && menuRef.value?.contains(e.target)) return
+  updatePosition()
+}
+
+watch(() => props.disabled, (val) => {
+  if (val) closeMenu()
+})
+
+onBeforeUnmount(() => {
+  detachListeners()
+})
+</script>
+
+<template>
+  <div class="relative w-full">
+    <button
+      ref="triggerRef"
+      type="button"
+      role="combobox"
+      :aria-expanded="isOpen"
+      :disabled="disabled"
+      @click="toggleMenu"
+      @keydown="handleKeydown"
+      class="w-full flex items-center justify-between gap-2 bg-obsidian-950 border rounded-lg px-3 py-2 text-left transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+      :class="[
+        mono ? 'font-mono' : '',
+        error
+          ? 'border-rose-500 focus:border-rose-400'
+          : isOpen
+            ? 'border-brass-400 ring-1 ring-brass-400/25'
+            : 'border-brass-400/30 hover:border-brass-400/55 focus:border-brass-400',
+        triggerClass,
+      ]"
+    >
+      <span class="truncate" :class="selectedOption ? 'text-ivory' : 'text-ivory-muted/70'">
+        {{ displayLabel }}
+      </span>
+      <ChevronDown
+        class="w-4 h-4 text-brass-400 flex-shrink-0 transition-transform duration-150"
+        :class="{ 'rotate-180 text-brass-300': isOpen }"
+      />
+    </button>
+
+    <Teleport to="body">
+      <div
+        v-if="isOpen"
+        ref="menuRef"
+        :style="menuStyle"
+        role="listbox"
+        class="z-[90] max-h-60 overflow-y-auto rounded-lg bg-obsidian-950 border border-brass-400/45 shadow-2xl py-1"
+        :class="mono ? 'font-mono' : ''"
+      >
+        <div v-if="options.length === 0" class="px-3 py-2 text-xs text-ivory-muted/70 italic">
+          {{ emptyText }}
+        </div>
+        <button
+          v-for="(opt, idx) in options"
+          :key="opt.value"
+          type="button"
+          role="option"
+          :aria-selected="isSelected(opt.value)"
+          :disabled="opt.disabled"
+          @mouseenter="!opt.disabled && (highlightedIndex = idx)"
+          @click="selectOption(opt)"
+          class="w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          :class="isSelected(opt.value)
+            ? 'bg-brass-400/15 text-brass-300 font-semibold'
+            : highlightedIndex === idx && !opt.disabled
+              ? 'bg-brass-400/10 text-ivory'
+              : 'text-ivory/85 hover:bg-brass-400/10'"
+        >
+          <span class="truncate">{{ opt.label }}</span>
+          <Check v-if="isSelected(opt.value)" class="w-3.5 h-3.5 text-brass-400 flex-shrink-0" />
+        </button>
+      </div>
+    </Teleport>
+  </div>
+</template>
