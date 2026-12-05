@@ -121,14 +121,14 @@ const navigateTo = (path) => {
             type="button"
             @click="isDropdownOpen = !isDropdownOpen"
             aria-label="Account Menu"
-            class="h-9 w-9 bg-obsidian-900/70 border border-ivory/20 hover:border-ivory/55 text-ivory/80 hover:text-ivory flex items-center justify-center transition-colors"
+            class="h-9 w-9 rounded-lg bg-obsidian-900/70 border border-ivory/20 hover:border-ivory/55 text-ivory/80 hover:text-ivory flex items-center justify-center transition-colors"
           >
             <User class="w-4 h-4" />
           </button>
 
           <div
             v-if="isDropdownOpen"
-            class="absolute right-0 mt-2 w-44 bg-obsidian-900 border border-ivory/15 shadow-2xl py-1.5 z-50 text-xs font-sans"
+            class="absolute right-0 mt-2 w-44 rounded-lg bg-obsidian-900 border border-ivory/15 shadow-2xl py-1.5 z-50 text-xs font-sans"
           >
             <button
               v-if="isStaffOrAdmin"

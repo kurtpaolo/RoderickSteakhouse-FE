@@ -13,15 +13,162 @@ const goToMenu = () => {
 
 <template>
   <div class="min-h-screen bg-obsidian-950 text-ivory">
-    <section class="pt-6 pb-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-      <div class="mb-8 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brass-400/15">
-        <h1 class="font-cinzel text-base sm:text-lg tracking-[0.18em] text-ivory uppercase">
-          About Roderick
-        </h1>
-        <span class="text-[11px] font-mono text-ivory-muted">
-          The man behind it all, the goat.
-        </span>
+    <!-- Editorial Headline Hero -->
+    <section class="relative bg-[#F9F7F2] text-[#141414] overflow-hidden">
+      <div class="relative max-w-[1340px] mx-auto px-5 sm:px-10 lg:px-14 pt-6 sm:pt-8 min-h-[600px] sm:min-h-[730px] lg:min-h-[810px]">
+        <!-- Top Bar: Plus Anchor (Left) · Signature (Dead Center) · Reserve Link (Right) -->
+        <header class="relative z-40 grid grid-cols-[1fr_auto_1fr] items-center">
+          <div class="justify-self-start flex items-center gap-2.5 select-none">
+            <span class="font-sans text-base font-light text-[#141414]/60 leading-none" aria-hidden="true">+</span>
+            <span class="hidden sm:inline font-sans text-[9px] tracking-[0.28em] uppercase text-[#141414]/40">
+              House Profile
+            </span>
+          </div>
+
+          <p class="justify-self-center font-italianno text-2xl sm:text-3xl md:text-[2.25rem] text-[#141414] leading-none whitespace-nowrap">
+            Roderick Orfella Jr.
+          </p>
+
+          <button
+            type="button"
+            @click="emit('open-reserve')"
+            class="justify-self-end font-sans text-[10px] sm:text-[11px] font-medium tracking-[0.26em] uppercase text-[#141414]/80 hover:text-[#FF0000] border-b border-[#141414]/25 hover:border-[#FF0000] pb-0.5 transition-colors"
+          >
+            Reserve
+          </button>
+        </header>
+
+        <!-- Upper-Right Thin Architectural L-Shape Line -->
+        <div
+          aria-hidden="true"
+          class="hidden sm:block pointer-events-none absolute top-16 sm:top-[4.5rem] right-5 sm:right-10 lg:right-14 w-28 md:w-40 lg:w-48 h-20 md:h-28 border-t border-r border-[#141414]/25 z-20"
+        ></div>
+
+        <!-- Bottom-Left Thin Architectural L-Shape Line + Minimal Corner Caption -->
+        <div
+          aria-hidden="true"
+          class="hidden sm:flex flex-col justify-end pointer-events-none absolute bottom-6 md:bottom-8 left-5 sm:left-10 lg:left-14 w-36 md:w-48 lg:w-56 h-20 md:h-28 border-l border-b border-[#141414]/25 pl-3.5 pb-3 z-20"
+        >
+          <span class="font-sans text-[9px] tracking-[0.28em] uppercase text-[#141414]/45 leading-relaxed">
+            Roderick Steakhouse
+          </span>
+          <span class="font-alegreya italic text-xs text-[#141414]/60 leading-none mt-0.5">
+            Biñan, Laguna
+          </span>
+        </div>
+
+        <!-- Upper Split: THE FLAME (Left, Foreground) + Crest & Editorial Copy (Right) -->
+        <div class="relative z-30 mt-8 sm:mt-10 flex flex-col sm:flex-row sm:items-start justify-between gap-6">
+          <!-- Top-Left Display: Kicker + THE / FLAME -->
+          <div class="sm:-ml-4 lg:-ml-8 select-none">
+            <div class="flex items-center gap-2.5 mb-2 sm:mb-3">
+              <span class="w-5 h-[1px] bg-[#FF0000]/70"></span>
+              <span class="font-sans text-[9px] tracking-[0.32em] uppercase text-[#141414]/50">
+                01 · Culinary Ethos
+              </span>
+            </div>
+
+            <div class="inline-flex flex-col items-end w-fit">
+              <h1 class="sr-only">The Flame Always Leaves An Impression</h1>
+              <span class="sm:translate-x-5 lg:translate-x-10 font-bacasime font-normal uppercase text-[#FF0000] leading-[0.76] tracking-[-0.04em] text-[clamp(3.8rem,12vw,11.75rem)]">
+                THE
+              </span>
+              <span class="font-bacasime font-normal uppercase text-[#FF0000] leading-[0.76] tracking-[-0.04em] text-[clamp(3.8rem,12vw,11.75rem)]">
+                FLAME
+              </span>
+            </div>
+          </div>
+
+          <!-- Top-Right Editorial Crest + Framed Copy Inside Upper-Right L-Bracket -->
+          <div class="relative z-30 flex flex-col items-end sm:items-start max-w-[260px] sm:max-w-[290px] lg:max-w-[325px] self-end sm:self-auto text-right sm:text-left sm:pt-5 sm:pr-5">
+            <!-- Minimalist Crest Sketch -->
+            <svg
+              class="w-14 h-10 text-[#141414]/25 mb-3 hidden sm:block"
+              viewBox="0 0 80 52"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path d="M40 6C44 13 44 20 40 26C36 20 36 13 40 6Z" stroke="currentColor" stroke-width="1.2" />
+              <path d="M22 40L58 14M58 40L22 14" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" />
+              <path d="M16 44H64" stroke="currentColor" stroke-width="1" stroke-linecap="round" />
+              <circle cx="40" cy="36" r="2.2" stroke="currentColor" stroke-width="1.1" />
+            </svg>
+
+            <p class="font-alegreya text-[12.5px] sm:text-[13.5px] md:text-[15px] leading-[1.58] text-[#1D1B18] sm:border-l sm:border-[#FF0000]/35 sm:pl-4">
+              Every sear begins long before the embers glow — shaped by the hand of the chef and quiet weeks in salt and stone. We invite you to taste <span class="italic text-[#141414]">dry-aged beef</span> not as routine dining, but as craft sculpted by time, heat, and restraint.
+            </p>
+          </div>
+        </div>
+
+        <!-- Layer 1 (z-10): Solid Bright Red ALWAYS Behind Portrait -->
+        <div class="pointer-events-none select-none absolute bottom-4 sm:bottom-6 md:bottom-8 right-5 sm:right-10 lg:right-14 z-10 flex flex-col items-end">
+          <span class="font-bacasime font-normal uppercase text-[#FF0000] leading-[0.75] tracking-[-0.04em] text-[clamp(3.1rem,10.6vw,10.25rem)]">
+            ALWAYS
+          </span>
+          <span
+            aria-hidden="true"
+            class="opacity-0 self-center font-italianno leading-none text-[clamp(2.2rem,5.4vw,5.25rem)] -mt-[0.06em] -mb-[0.28em]"
+          >
+            An Impression
+          </span>
+          <span
+            aria-hidden="true"
+            class="opacity-0 font-bacasime font-normal uppercase leading-[0.75] tracking-[-0.04em] text-[clamp(3.1rem,10.6vw,10.25rem)]"
+          >
+            LEAVES
+          </span>
+        </div>
+
+        <!-- Layer 2 (z-20): Center Bottom Transparent Portrait -->
+        <img
+          src="/roderick_transparent.png"
+          alt="Roderick Roxas Orfella Jr."
+          class="pointer-events-none select-none absolute bottom-0 left-1/2 -translate-x-1/2 z-20 w-[350px] sm:w-[560px] md:w-[680px] lg:w-[780px] h-auto"
+        />
+
+        <!-- Layer 3a (z-30): Masked ALWAYS (Only Pixels Overlapping Roderick Are Translucent White) -->
+        <div
+          aria-hidden="true"
+          class="roderick-mask-overlay pointer-events-none select-none absolute inset-0 z-30"
+        >
+          <div class="absolute bottom-4 sm:bottom-6 md:bottom-8 right-5 sm:right-10 lg:right-14 flex flex-col items-end">
+            <span class="font-bacasime font-normal uppercase text-white opacity-60 leading-[0.75] tracking-[-0.04em] text-[clamp(3.1rem,10.6vw,10.25rem)]">
+              ALWAYS
+            </span>
+            <span class="opacity-0 self-center font-italianno leading-none text-[clamp(2.2rem,5.4vw,5.25rem)] -mt-[0.06em] -mb-[0.28em]">
+              An Impression
+            </span>
+            <span class="opacity-0 font-bacasime font-normal uppercase leading-[0.75] tracking-[-0.04em] text-[clamp(3.1rem,10.6vw,10.25rem)]">
+              LEAVES
+            </span>
+          </div>
+        </div>
+
+        <!-- Layer 3b (z-30): Foreground LEAVES + An Impression Centered Between ALWAYS and LEAVES -->
+        <div class="pointer-events-none select-none absolute bottom-4 sm:bottom-6 md:bottom-8 right-5 sm:right-10 lg:right-14 z-30 flex flex-col items-end">
+          <span
+            aria-hidden="true"
+            class="opacity-0 font-bacasime font-normal uppercase leading-[0.75] tracking-[-0.04em] text-[clamp(3.1rem,10.6vw,10.25rem)]"
+          >
+            ALWAYS
+          </span>
+
+          <div class="relative z-40 self-end flex items-center gap-3 -mt-[0.06em] -mb-[0.28em] pr-[0.45em]">
+            <span class="hidden sm:block w-7 h-[1px] bg-[#FF0000]/55"></span>
+            <span class="impression-stroke font-italianno text-[#FF0000] leading-none text-[clamp(2.2rem,5.4vw,5.25rem)]">
+              An Impression
+            </span>
+            <span class="hidden sm:block w-7 h-[1px] bg-[#FF0000]/55"></span>
+          </div>
+
+          <span class="font-bacasime font-normal uppercase text-[#FF0000] leading-[0.75] tracking-[-0.04em] text-[clamp(3.1rem,10.6vw,10.25rem)]">
+            LEAVES
+          </span>
+        </div>
       </div>
+    </section>
+
+    <section class="pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
         <!-- Founder Portrait -->
         <div class="md:col-span-5 flex justify-center">
@@ -157,3 +304,42 @@ const goToMenu = () => {
     </section>
   </div>
 </template>
+
+<style scoped>
+.impression-stroke {
+  -webkit-text-stroke: 2.5px #ffffff;
+  paint-order: stroke fill;
+}
+
+.roderick-mask-overlay {
+  -webkit-mask-image: url('/roderick_transparent.png');
+  mask-image: url('/roderick_transparent.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center bottom;
+  mask-position: center bottom;
+  -webkit-mask-size: 350px auto;
+  mask-size: 350px auto;
+}
+
+@media (min-width: 640px) {
+  .roderick-mask-overlay {
+    -webkit-mask-size: 560px auto;
+    mask-size: 560px auto;
+  }
+}
+
+@media (min-width: 768px) {
+  .roderick-mask-overlay {
+    -webkit-mask-size: 680px auto;
+    mask-size: 680px auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .roderick-mask-overlay {
+    -webkit-mask-size: 780px auto;
+    mask-size: 780px auto;
+  }
+}
+</style>

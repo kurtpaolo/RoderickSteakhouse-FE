@@ -34,7 +34,7 @@ const goToAbout = () => {
         <!-- RODE — Roderick Steakhouse — RICK Row -->
         <div class="w-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-5 md:gap-7 select-none">
           <span
-            class="justify-self-end font-hegarty font-normal uppercase text-white opacity-[0.68] leading-none tracking-[0.015em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
+            class="justify-self-end font-hegarty font-normal uppercase text-white opacity-[0.55] leading-none tracking-[0.015em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
           >
             RODE
           </span>
@@ -46,7 +46,7 @@ const goToAbout = () => {
           </h1>
 
           <span
-            class="justify-self-start font-hegarty font-normal uppercase text-white opacity-[0.68] leading-none tracking-[0.045em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
+            class="justify-self-start font-hegarty font-normal uppercase text-white opacity-[0.55] leading-none tracking-[0.045em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
           >
             RICK
           </span>
