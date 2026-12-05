@@ -67,7 +67,7 @@ const handlePrint = () => {
             Prime Dry-Aged Beef &amp; Cellar Reserve
           </p>
           <p class="text-[10px] text-obsidian-950/70">
-            45 Grand Reserve Boulevard, Bonifacio Global City
+            Barangay Zapote, Biñan, Laguna
           </p>
         </div>
 

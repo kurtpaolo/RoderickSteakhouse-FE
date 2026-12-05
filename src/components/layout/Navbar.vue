@@ -51,101 +51,108 @@ const navigateTo = (path) => {
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 w-full bg-obsidian-950/90 backdrop-blur-md border-b border-brass-400/20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-      <div
+  <header class="sticky top-0 z-40 w-full bg-obsidian-950/90 backdrop-blur-md border-b border-ivory/10">
+    <div class="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Minimal Wordmark (Consistent with Footer) -->
+      <button
+        type="button"
         @click="navigateTo('/')"
-        class="cursor-pointer group flex items-center gap-3 select-none"
+        class="group flex items-baseline gap-2.5 select-none text-left focus:outline-none"
       >
-        <div class="w-8 h-8 rounded border border-brass-400/60 flex items-center justify-center text-brass-400 group-hover:border-brass-300 transition-colors">
-          <span class="font-cinzel text-base font-bold">R</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="font-cinzel text-lg sm:text-xl font-bold tracking-[0.2em] text-ivory group-hover:text-brass-300 transition-colors">
-            RODERICK
-          </span>
-          <span class="text-[8px] uppercase tracking-[0.3em] text-brass-400 font-medium">
-            STEAKHOUSE
-          </span>
-        </div>
-      </div>
+        <span class="font-bacasime text-xl sm:text-2xl tracking-[0.18em] uppercase text-ivory group-hover:text-brass-200 transition-colors leading-none">
+          RODERICK
+        </span>
+        <span class="font-italianno text-2xl sm:text-[1.7rem] text-brass-300/85 leading-none">
+          Steakhouse
+        </span>
+      </button>
 
-      <nav class="hidden md:flex items-center space-x-8 text-xs uppercase tracking-[0.2em] font-cinzel">
+      <!-- Desktop Navigation -->
+      <nav class="hidden md:flex items-center gap-8 text-[11px] uppercase tracking-[0.22em] font-sans">
         <button
           v-for="item in navItems"
           :key="item.path"
+          type="button"
           @click="navigateTo(item.path)"
-          class="relative py-2 transition-colors hover:text-brass-300 font-medium"
-          :class="route.path === item.path ? 'text-brass-400 font-semibold' : 'text-ivory/70'"
+          class="relative py-2 transition-colors hover:text-ivory"
+          :class="route.path === item.path ? 'text-ivory font-medium' : 'text-ivory/55 font-normal'"
         >
           {{ item.name }}
           <span
             v-if="route.path === item.path"
-            class="absolute bottom-0 left-0 w-full h-[2px] bg-brass-400"
+            class="absolute bottom-0 left-0 w-full h-[1.5px] bg-brass-300/85"
           ></span>
         </button>
 
         <button
           v-if="isAuthenticated"
+          type="button"
           @click="emit('open-my-bookings')"
-          class="relative py-2 transition-colors hover:text-brass-300 font-medium text-ivory/70"
+          class="relative py-2 transition-colors hover:text-ivory text-ivory/55 font-normal"
         >
           MY BOOKINGS
         </button>
       </nav>
 
-      <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
-        <!-- Sign In Button (Guest) -->
+      <!-- Right Actions -->
+      <div class="flex items-center gap-3 flex-shrink-0">
+        <!-- Sign In (Guest) -->
         <button
           v-if="!isAuthenticated"
+          type="button"
           @click="emit('open-auth')"
-          class="h-9 px-2.5 sm:px-3 rounded text-[11px] font-cinzel tracking-widest uppercase text-ivory/80 hover:text-brass-300 transition-colors inline-flex items-center whitespace-nowrap"
+          class="px-2.5 sm:px-3 py-2 font-sans text-[11px] tracking-[0.2em] uppercase text-ivory/70 hover:text-ivory transition-colors whitespace-nowrap"
         >
           Sign In
         </button>
 
-        <!-- Dominant CTA placed before the profile box -->
+        <!-- Primary Reserve CTA -->
         <button
+          type="button"
           @click="emit('open-reserve')"
-          class="h-9 px-3 sm:px-5 rounded border border-brass-400 bg-brass-400 text-obsidian-950 font-cinzel text-[10px] sm:text-[11px] font-bold tracking-[0.14em] sm:tracking-[0.16em] uppercase hover:bg-brass-300 active:scale-95 transition-all shadow-md shadow-brass-400/10 inline-flex items-center justify-center whitespace-nowrap"
+          class="px-4 sm:px-6 py-2 sm:py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] uppercase hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all whitespace-nowrap"
         >
-          RESERVE NOW
+          Reserve Now
         </button>
 
-        <!-- Empty Profile Box + Dropdown (Authenticated Users) -->
+        <!-- Account Menu (Authenticated Users) -->
         <div v-if="isAuthenticated" ref="dropdownRef" class="relative">
           <button
+            type="button"
             @click="isDropdownOpen = !isDropdownOpen"
             aria-label="Account Menu"
-            class="h-9 w-9 rounded bg-espresso-900 border border-brass-400/35 hover:border-brass-400 text-brass-400 flex items-center justify-center transition-colors"
+            class="h-9 w-9 bg-obsidian-900/70 border border-ivory/20 hover:border-ivory/55 text-ivory/80 hover:text-ivory flex items-center justify-center transition-colors"
           >
             <User class="w-4 h-4" />
           </button>
 
           <div
             v-if="isDropdownOpen"
-            class="absolute right-0 mt-2 w-44 rounded-lg bg-espresso-900 border border-brass-400/35 shadow-2xl py-1.5 z-50 text-xs"
+            class="absolute right-0 mt-2 w-44 bg-obsidian-900 border border-ivory/15 shadow-2xl py-1.5 z-50 text-xs font-sans"
           >
             <button
               v-if="isStaffOrAdmin"
+              type="button"
               @click="handleGoAdmin"
-              class="w-full px-3.5 py-2 text-left text-brass-300 hover:bg-brass-400/10 font-semibold flex items-center gap-2 transition-colors"
+              class="w-full px-3.5 py-2 text-left text-brass-300 hover:bg-ivory/5 font-medium flex items-center gap-2 transition-colors"
             >
               <Shield class="w-3.5 h-3.5" />
               <span>Admin</span>
             </button>
 
             <button
+              type="button"
               @click="handleOpenSettings"
-              class="w-full px-3.5 py-2 text-left text-ivory hover:bg-brass-400/10 flex items-center gap-2 transition-colors"
+              class="w-full px-3.5 py-2 text-left text-ivory/90 hover:bg-ivory/5 flex items-center gap-2 transition-colors"
             >
-              <Settings class="w-3.5 h-3.5 text-brass-400" />
+              <Settings class="w-3.5 h-3.5 text-ivory/60" />
               <span>Settings</span>
             </button>
 
-            <div class="my-1 border-t border-brass-400/15"></div>
+            <div class="my-1 border-t border-ivory/10"></div>
 
             <button
+              type="button"
               @click="handleLogout"
               class="w-full px-3.5 py-2 text-left text-rose-300 hover:bg-rose-500/10 flex items-center gap-2 transition-colors"
             >
@@ -157,20 +164,23 @@ const navigateTo = (path) => {
       </div>
     </div>
 
-    <div class="md:hidden border-t border-brass-400/10 bg-obsidian-950 px-4 py-2 flex items-center justify-around text-[10px] font-cinzel tracking-widest uppercase">
+    <!-- Mobile Navigation -->
+    <div class="md:hidden border-t border-ivory/10 bg-obsidian-950/95 px-4 py-2 flex items-center justify-around text-[10px] font-sans tracking-[0.2em] uppercase">
       <button
         v-for="item in navItems"
         :key="item.path"
+        type="button"
         @click="navigateTo(item.path)"
-        :class="route.path === item.path ? 'text-brass-400 font-bold' : 'text-ivory/60'"
-        class="py-1"
+        :class="route.path === item.path ? 'text-ivory font-medium' : 'text-ivory/55'"
+        class="py-1 transition-colors"
       >
         {{ item.name }}
       </button>
       <button
         v-if="isAuthenticated"
+        type="button"
         @click="emit('open-my-bookings')"
-        class="py-1 text-ivory/70 hover:text-brass-300"
+        class="py-1 text-ivory/55 hover:text-ivory transition-colors"
       >
         MY BOOKINGS
       </button>

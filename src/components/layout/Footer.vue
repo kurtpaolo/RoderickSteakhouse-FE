@@ -13,103 +13,101 @@ const navigateTo = (path) => {
 </script>
 
 <template>
-  <footer class="bg-obsidian-950 border-t border-brass-400/20 pt-16 pb-12 text-ivory">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-10">
-      
-      <!-- Col 1: Brand & Founder -->
-      <div class="space-y-3">
-        <div class="flex items-center gap-2">
-          <div class="w-6 h-6 rounded border border-brass-400/60 flex items-center justify-center text-brass-400">
-            <span class="font-cinzel text-xs font-bold">R</span>
+  <footer class="bg-obsidian-950 border-t border-ivory/10 text-ivory">
+    <div class="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 pt-10 pb-6">
+      <!-- Single Wide Landscape Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
+        <!-- Brand & House -->
+        <div class="lg:col-span-4 space-y-2.5">
+          <div class="flex items-baseline gap-2.5">
+            <h3 class="font-bacasime text-2xl tracking-[0.18em] uppercase text-ivory leading-none">
+              RODERICK
+            </h3>
+            <span class="font-italianno text-2xl text-brass-300/85 leading-none">
+              Steakhouse
+            </span>
           </div>
-          <h3 class="font-cinzel text-lg font-bold tracking-[0.2em] text-ivory">
-            RODERICK
-          </h3>
-        </div>
-        <p class="text-[10px] uppercase tracking-[0.25em] text-brass-400 font-sans">
-          Steakhouse & Cellar Reserve
-        </p>
-        <p class="text-xs text-ivory-muted leading-relaxed font-serif pt-1">
-          Founded by <strong>Roderick Roxas Orfella</strong>. USDA Prime cuts aged up to 45 days in custom Himalayan salt chambers and broiled at 1,800°F over white oak coals.
-        </p>
-      </div>
-
-      <!-- Col 2: Navigation Links -->
-      <div class="space-y-3 text-xs">
-        <h4 class="font-cinzel text-sm font-semibold tracking-wider text-ivory uppercase">
-          Navigation
-        </h4>
-        <ul class="space-y-2 text-ivory-muted font-cinzel tracking-wider text-[11px]">
-          <li>
-            <button @click="navigateTo('/')" class="hover:text-brass-300 transition-colors uppercase">
-              HOME
-            </button>
-          </li>
-          <li>
-            <button @click="navigateTo('/about')" class="hover:text-brass-300 transition-colors uppercase">
-              ABOUT
-            </button>
-          </li>
-          <li>
-            <button @click="navigateTo('/location')" class="hover:text-brass-300 transition-colors uppercase">
-              LOCATION
-            </button>
-          </li>
-          <li>
-            <button @click="navigateTo('/menu')" class="hover:text-brass-300 transition-colors uppercase">
-              MENU
-            </button>
-          </li>
-        </ul>
-      </div>
-
-      <!-- Col 3: Dining Hours & Address -->
-      <div class="space-y-3 text-xs text-ivory-muted">
-        <h4 class="font-cinzel text-sm font-semibold tracking-wider text-ivory uppercase">
-          Location & Service
-        </h4>
-        <p class="leading-relaxed font-serif">
-          45 Grand Reserve Boulevard<br/>
-          Bonifacio Global City, Taguig
-        </p>
-        <div class="space-y-1.5 pt-1 font-serif">
-          <p class="font-sans text-[11px] font-semibold text-brass-400 uppercase tracking-wider">
-            Lunch (Wed–Sun) &amp; Dinner (Daily)
+          <p class="font-alegreya text-sm text-ivory/70 leading-relaxed max-w-md">
+            Founded by <strong class="font-medium text-ivory">Roderick Roxas Orfella Jr.</strong> — USDA Prime cuts dry-aged up to 45 days in custom Himalayan salt chambers and broiled over white oak coals.
           </p>
-          <p>11:30 AM – 2:30 PM • 5:30 PM – 11:00 PM</p>
+        </div>
+
+        <!-- Navigate -->
+        <div class="lg:col-span-2 space-y-2.5">
+          <h4 class="font-sans text-[10px] uppercase tracking-[0.28em] text-ivory/45">
+            Navigate
+          </h4>
+          <ul class="grid grid-cols-2 lg:grid-cols-1 gap-y-1.5 gap-x-4 font-sans text-[11px] tracking-[0.18em] uppercase text-ivory/75">
+            <li>
+              <button type="button" @click="navigateTo('/')" class="hover:text-ivory transition-colors">
+                Home
+              </button>
+            </li>
+            <li>
+              <button type="button" @click="navigateTo('/about')" class="hover:text-ivory transition-colors">
+                About
+              </button>
+            </li>
+            <li>
+              <button type="button" @click="navigateTo('/location')" class="hover:text-ivory transition-colors">
+                Location
+              </button>
+            </li>
+            <li>
+              <button type="button" @click="navigateTo('/menu')" class="hover:text-ivory transition-colors">
+                Menu
+              </button>
+            </li>
+          </ul>
+        </div>
+
+        <!-- Visit & Hours -->
+        <div class="lg:col-span-3 space-y-2">
+          <h4 class="font-sans text-[10px] uppercase tracking-[0.28em] text-ivory/45">
+            Visit &amp; Hours
+          </h4>
+          <p class="font-alegreya text-sm text-ivory/80 leading-snug">
+            Barangay Zapote, Biñan, Laguna
+          </p>
+          <p class="font-alegreya text-xs sm:text-[13px] text-ivory/60 leading-snug">
+            <span class="text-ivory/80">Lunch (Wed–Sun):</span> 11:30 AM – 2:30 PM<br />
+            <span class="text-ivory/80">Dinner (Daily):</span> 5:30 PM – 11:00 PM
+          </p>
+        </div>
+
+        <!-- Reservations & Sign In -->
+        <div class="lg:col-span-3 lg:text-right space-y-3">
+          <h4 class="font-sans text-[10px] uppercase tracking-[0.28em] text-ivory/45">
+            Reservations
+          </h4>
+          <p class="font-alegreya text-sm text-ivory/65 leading-snug">
+            Reserve online &amp; pre-select dry-aged cuts ahead of your seating.
+          </p>
+          <div class="flex flex-wrap lg:justify-end gap-2.5 pt-0.5">
+            <button
+              type="button"
+              @click="emit('open-reserve')"
+              class="px-5 py-2 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
+            >
+              Reserve a Table
+            </button>
+            <button
+              v-if="!isAuthenticated"
+              type="button"
+              @click="emit('open-auth')"
+              class="px-5 py-2 bg-transparent text-ivory/80 border border-ivory/25 font-sans text-[10px] font-medium uppercase tracking-[0.22em] hover:border-ivory/60 hover:text-ivory active:scale-[0.98] transition-all"
+            >
+              Sign In
+            </button>
+          </div>
         </div>
       </div>
 
-      <!-- Col 4: Patron Concierge -->
-      <div class="space-y-3 text-xs text-ivory-muted">
-        <h4 class="font-cinzel text-sm font-semibold tracking-wider text-ivory uppercase">
-          Reservations
-        </h4>
-        <p class="leading-relaxed font-serif">
-          Reserve your table online and pre-select dry-aged cuts ahead of your seating.
-        </p>
-        <div class="pt-2 flex flex-wrap gap-2">
-          <button
-            @click="emit('open-reserve')"
-            class="px-3 py-1.5 border border-brass-400/40 text-brass-400 hover:bg-brass-400/10 text-[10px] uppercase font-cinzel font-semibold tracking-wider transition-colors"
-          >
-            Book a Table
-          </button>
-          <button
-            v-if="!isAuthenticated"
-            @click="emit('open-auth')"
-            class="px-3 py-1.5 border border-ivory/20 text-ivory/80 hover:border-brass-400/40 hover:text-brass-300 text-[10px] uppercase font-cinzel font-semibold tracking-wider transition-colors"
-          >
-            Patron Sign In
-          </button>
-        </div>
+      <!-- Compact Bottom Bar -->
+      <div class="mt-8 pt-4 border-t border-ivory/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ivory/45">
+        <p class="font-sans tracking-wide">© 2026 Roderick Steakhouse. All rights reserved.</p>
+        <p class="font-bacasime tracking-wider text-ivory/55">Crafted Over Fire. Aged to Perfection.</p>
       </div>
-
-    </div>
-
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 pt-6 border-t border-brass-400/10 flex flex-col sm:flex-row items-center justify-between text-xs text-ivory-muted/60">
-      <p>© 2026 Roderick Steak House. All rights reserved.</p>
-      <p class="mt-2 sm:mt-0 font-serif">Prime Dry-Aged Beef &amp; Cellar Reserve</p>
     </div>
   </footer>
 </template>

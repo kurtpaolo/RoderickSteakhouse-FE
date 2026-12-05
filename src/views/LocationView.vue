@@ -82,9 +82,9 @@ const emit = defineEmits(['open-reserve'])
                   Restaurant Address
                 </p>
                 <p class="text-ivory font-medium mt-1 leading-relaxed">
-                  45 Grand Reserve Boulevard<br/>
-                  Bonifacio Global City, Taguig<br/>
-                  1634 Metro Manila, Philippines
+                  Barangay Zapote,<br/>
+                  Biñan, Laguna<br/>
+                  Philippines
                 </p>
               </div>
 

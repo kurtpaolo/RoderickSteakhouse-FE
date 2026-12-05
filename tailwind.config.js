@@ -44,6 +44,11 @@ export default {
         serif: ['"Cormorant Garamond"', '"Playfair Display"', 'Georgia', 'serif'],
         cinzel: ['"Cinzel"', '"Cormorant Garamond"', 'serif'],
         sans: ['-apple-system', 'BlinkMacSystemFont', '"Segoe UI"', 'system-ui', 'sans-serif'],
+        hegarty: ['"BBH Hegarty"', 'sans-serif'],
+        italianno: ['"Italianno"', 'cursive'],
+        bacasime: ['"Bacasime Antique"', 'serif'],
+        alegreya: ['"Alegreya"', 'Georgia', 'serif'],
+        asimovian: ['"Asimovian"', 'sans-serif'],
       }
     },
   },

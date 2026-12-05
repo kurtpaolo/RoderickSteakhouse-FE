@@ -18,147 +18,257 @@ const goToAbout = () => {
 <template>
   <div class="min-h-screen bg-obsidian-950 text-ivory">
     <!-- Hero section -->
-    <section class="relative min-h-[92vh] flex flex-col items-center justify-center text-center px-4 sm:px-6 overflow-hidden">
-      <!-- Background Image with Dark Cellar & Wood Warmth Vignette -->
-      <div 
-        class="absolute inset-0 bg-cover bg-center opacity-30 transform scale-105 transition-transform duration-1000"
-        style="background-image: url('https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?auto=format&fit=crop&w=2000&q=80');"
+    <section class="relative min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center px-3 sm:px-6 lg:px-8 py-16 overflow-hidden bg-obsidian-950">
+      <!-- Background Image: semi-background -->
+      <div
+        class="absolute inset-0 bg-cover bg-center scale-[1.01]"
+        style="background-image: url('/semi-background.png');"
       ></div>
-      
-      <!-- Luxury Dark Gradients for Readability and Depth -->
-      <div class="absolute inset-0 bg-gradient-to-b from-obsidian-950/90 via-obsidian-950/70 to-obsidian-950"></div>
-      <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(197,160,89,0.06)_0%,transparent_70%)] pointer-events-none"></div>
 
-      <!-- Center Branding Block (Clean Typography, No Logo, Elegant Hierarchy) -->
-      <div class="relative z-10 max-w-4xl mx-auto flex flex-col items-center px-4">
-        
-        <!-- Typography Container (RODERICK defines width; STEAKHOUSE fills 90%) -->
-        <div class="inline-flex flex-col items-center w-full max-w-fit">
-          <!-- Brand Name: RODERICK (Not Bold) -->
-          <h1 class="font-cinzel text-3xl sm:text-6xl md:text-7xl font-normal tracking-[0.18em] sm:tracking-[0.2em] text-ivory uppercase drop-shadow-md text-center whitespace-nowrap">
-            RODERICK
+      <!-- Subtle Editorial Vignette for Typography Contrast -->
+      <div class="absolute inset-0 bg-gradient-to-b from-obsidian-950/35 via-obsidian-950/15 to-obsidian-950/75"></div>
+      <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(11,11,12,0.18)_0%,rgba(7,7,8,0.5)_100%)] pointer-events-none"></div>
+
+      <!-- Centerpiece Lockup -->
+      <div class="relative z-10 w-full mx-auto flex flex-col items-center">
+        <!-- RODE — Roderick Steakhouse — RICK Row -->
+        <div class="w-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-5 md:gap-7 select-none">
+          <span
+            class="justify-self-end font-hegarty font-normal uppercase text-white opacity-[0.68] leading-none tracking-[0.015em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
+          >
+            RODE
+          </span>
+
+          <h1
+            class="justify-self-center font-italianno font-normal text-white/95 leading-none whitespace-nowrap text-center translate-y-[0.14em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] text-[clamp(1.4rem,3.6vw,3.85rem)]"
+          >
+            Roderick Steakhouse
           </h1>
 
-          <!-- Fine Gold Dividing Line with Center Diamond (Wolfgang's Line) -->
-          <div class="w-full my-3 sm:my-4 flex items-center justify-center">
-            <div class="h-[1px] flex-1 bg-gradient-to-r from-transparent via-brass-400/60 to-brass-400"></div>
-            <span class="px-3 text-brass-400 text-xs">◆</span>
-            <div class="h-[1px] flex-1 bg-gradient-to-l from-transparent via-brass-400/60 to-brass-400"></div>
-          </div>
-
-          <!-- Subtitle: STEAKHOUSE (Fills exactly 90% of RODERICK's length) -->
-          <div 
-            class="w-[90%] flex justify-between font-cinzel text-base sm:text-xl md:text-2xl font-normal text-ivory/95 select-none"
-            aria-label="STEAKHOUSE"
+          <span
+            class="justify-self-start font-hegarty font-normal uppercase text-white opacity-[0.68] leading-none tracking-[0.045em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
           >
-            <span>S</span>
-            <span>T</span>
-            <span>E</span>
-            <span>A</span>
-            <span>K</span>
-            <span>H</span>
-            <span>O</span>
-            <span>U</span>
-            <span>S</span>
-            <span>E</span>
-          </div>
-
-          <!-- Founder Attribution -->
-          <p class="mt-3 text-[10px] sm:text-xs tracking-[0.35em] uppercase text-brass-400 font-sans font-light text-center">
-            BY RODERICK ROXAS ORFELLA
-          </p>
+            RICK
+          </span>
         </div>
 
-        <!-- Call to Action Buttons: Reserve Now || Explore the Cuts -->
-        <div class="mt-10 sm:mt-12 flex flex-col sm:flex-row items-center gap-4 sm:gap-6 w-full sm:w-auto">
-          <!-- Reserve Now Button (Wolfgang's Rectangular Bordered Button) -->
+        <!-- Tagline: Bacasime Antique -->
+        <p class="mt-6 sm:mt-8 text-center font-bacasime text-white/95 leading-[1.2] tracking-[0.02em] drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)] text-[clamp(1.2rem,2.3vw,2.05rem)]">
+          Crafted Over Fire.<br />
+          Aged to Perfection.
+        </p>
+
+        <!-- Action Buttons: Reserve & Menu -->
+        <div class="mt-9 sm:mt-11 flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-5 w-full sm:w-auto">
           <button
+            type="button"
             @click="emit('open-reserve')"
-            class="w-full sm:w-auto min-w-[200px] px-8 py-3.5 border-2 border-brass-400 bg-obsidian-950/60 text-brass-300 font-cinzel text-xs font-semibold tracking-[0.25em] uppercase hover:bg-brass-400 hover:text-obsidian-950 active:scale-95 transition-all shadow-lg"
+            class="w-full sm:w-auto min-w-[190px] px-8 py-3 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] sm:text-xs font-semibold tracking-[0.24em] uppercase hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm"
           >
-            RESERVE NOW
+            Reserve a Table
           </button>
 
-          <!-- Explore the Cuts Button -->
           <button
+            type="button"
             @click="goToMenu"
-            class="w-full sm:w-auto min-w-[200px] px-8 py-3.5 border border-ivory/30 bg-transparent text-ivory/90 font-cinzel text-xs font-semibold tracking-[0.25em] uppercase hover:border-brass-400 hover:text-brass-300 active:scale-95 transition-all"
+            class="w-full sm:w-auto min-w-[190px] px-8 py-3 bg-obsidian-950/55 text-ivory border border-ivory/55 font-sans text-[11px] sm:text-xs font-medium tracking-[0.24em] uppercase hover:bg-obsidian-950/80 hover:border-ivory active:scale-[0.98] transition-all shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-sm"
           >
-            EXPLORE THE CUTS
+            Explore Menu
           </button>
         </div>
-
       </div>
 
       <!-- Subtle Bottom Scroll Hint -->
-      <div class="absolute bottom-6 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-40 hover:opacity-80 transition-opacity cursor-pointer" @click="goToAbout">
+      <div class="absolute bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-50 hover:opacity-90 transition-opacity cursor-pointer" @click="goToAbout">
         <span class="text-[9px] uppercase tracking-[0.25em] text-ivory mb-1 font-sans">The Story</span>
-        <div class="w-[1px] h-6 bg-gradient-to-b from-brass-400 to-transparent animate-pulse"></div>
+        <div class="w-[1px] h-5 bg-gradient-to-b from-ivory/80 to-transparent animate-pulse"></div>
       </div>
     </section>
 
-    <!-- Founder overview -->
-    <section class="py-20 md:py-28 px-4 sm:px-6 lg:px-8 bg-[#F5F2EB] text-[#1A1816]">
-      <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-14 items-center">
-        
-        <!-- Left Column: Framed Portrait of Founder (rod.webp) -->
-        <div class="md:col-span-5 flex justify-center">
-          <div class="relative p-2 bg-white border border-[#D9D2C3] shadow-xl w-full max-w-sm">
-            <!-- Inner Framed Image -->
-            <div class="overflow-hidden border border-[#E8E2D6] bg-[#161412]">
-              <img 
-                src="/rod.webp" 
-                alt="Founder Roderick Roxas Orfella" 
-                class="w-full h-auto object-cover object-top filter brightness-95 contrast-105 hover:scale-[1.02] transition-transform duration-700"
+    <!-- Editorial Atmosphere Subsection -->
+    <section class="relative pt-12 sm:pt-16 pb-10 sm:pb-14 md:pb-16 bg-white text-[#141414] overflow-hidden">
+      <!-- Top-Left Stacked Display Statement + Alegreya Subtext -->
+      <div class="max-w-[1520px] mx-auto px-5 sm:px-10 lg:px-14">
+        <div class="relative z-20">
+          <h2 class="font-bacasime font-normal text-4xl sm:text-6xl lg:text-[4.5rem] xl:text-[5rem] tracking-[0.02em] leading-[1.03] uppercase text-[#141414]">
+            <span class="block">CAME FOR A CUT,</span>
+            <span class="block">STAYED FOR</span>
+            <span class="block">THE NIGHT.</span>
+          </h2>
+
+          <div class="mt-4 sm:mt-6 ml-4 sm:ml-6 lg:ml-10 space-y-1 font-alegreya text-base sm:text-lg lg:text-[1.25rem] text-[#24211E] leading-snug">
+            <p>Not quite a wine bar.</p>
+            <p>
+              Not quite
+              <span class="relative inline-block px-3 py-0.5 ml-1">
+                <span class="relative z-10 italic">just a steakhouse.</span>
+                <svg
+                  class="pointer-events-none absolute inset-0 w-full h-full text-[#FF0000]"
+                  viewBox="0 0 220 46"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M14 27C10 12 58 4 114 4C174 4 212 12 210 24C208 36 164 42 106 42C50 42 6 34 10 20C13 11 42 6 76 5"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-Width Photo Row Wrapper: Steak Pinned Statically to Rightmost Edge of Screen -->
+      <div class="relative mt-8 sm:mt-10 w-full">
+        <div
+          aria-hidden="true"
+          class="hidden sm:block pointer-events-none select-none absolute z-0 right-0 -top-[215px] md:-top-[270px] lg:-top-[320px] w-[540px] md:w-[660px] lg:w-[780px] aspect-[3/2]"
+        >
+          <img
+            src="/steak-background.jpg"
+            alt=""
+            class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 w-[66.6667%] h-[150%] max-w-none mix-blend-multiply brightness-105 contrast-[1.04]"
+          />
+        </div>
+
+        <div class="relative z-10 max-w-[1520px] mx-auto px-5 sm:px-10 lg:px-14">
+          <div class="sm:mx-6 lg:mx-10 grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5 lg:gap-6">
+            <div class="aspect-[3/4] overflow-hidden bg-obsidian-950 shadow-sm">
+              <img
+                src="/info-picture.jpg"
+                alt="Sommelier presenting Champagne and crystal coupes"
+                class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
                 loading="lazy"
               />
             </div>
-            <!-- Caption / Plate -->
-            <div class="pt-3 pb-1 text-center">
-              <p class="font-cinzel text-xs font-bold tracking-widest text-[#1A1816] uppercase">
-                Roderick Roxas Orfella
-              </p>
-              <p class="text-[10px] uppercase tracking-widest text-[#8C651E] font-sans mt-0.5">
-                Founder & Proprietor
-              </p>
+
+            <div class="aspect-[3/4] overflow-hidden bg-obsidian-950 shadow-sm">
+              <img
+                src="/info-picture2.jpg"
+                alt="Chef slicing dry-aged steak tableside"
+                class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+                loading="lazy"
+              />
+            </div>
+
+            <div class="aspect-[3/4] overflow-hidden bg-obsidian-950 shadow-sm">
+              <img
+                src="/info-picture3.jpg"
+                alt="Open-flame kitchen preparation"
+                class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Split: Alegreya Copy (Left) + Stacked Closer (Right) -->
+      <div class="max-w-[1520px] mx-auto px-5 sm:px-10 lg:px-14">
+        <div class="mt-10 sm:mt-14 grid grid-cols-1 md:grid-cols-12 gap-8 items-start">
+          <div class="md:col-span-6 space-y-5 font-alegreya text-base sm:text-lg lg:text-[1.2rem] text-[#24211E] leading-[1.55] max-w-xl">
+            <p>
+              We sear 45-day dry-aged cuts over open flame and pour cellar reserves that hit their stride long after the city slows down.
+            </p>
+            <p>
+              Settle into warm leather, low light, and the hum of a room where unhurried dinners turn into late conversations and nobody watches the clock.
+            </p>
+          </div>
+
+          <div class="md:col-span-6 md:pr-6 lg:pr-10 md:text-right">
+            <p class="font-bacasime font-normal text-4xl sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem] tracking-[0.02em] leading-[1.03] uppercase text-[#141414]">
+              <span class="block">EVENINGS</span>
+              <span class="block">START HERE.</span>
+              <span class="block">THE BEST ONES</span>
+              <span class="relative inline-block pb-2.5">
+                <span>LINGER.</span>
+                <svg
+                  class="pointer-events-none absolute left-0 bottom-0 w-full h-3.5 text-[#FF0000]"
+                  viewBox="0 0 180 12"
+                  fill="none"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M3 8.5C48 4.5 118 3.5 177 6.5"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Full-Width Bright Red Asimovian Brand Closer -->
+      <div class="mt-14 sm:mt-20 md:mt-24 w-full select-none overflow-hidden">
+        <p class="font-asimovian font-normal uppercase text-[#FF0000] leading-[0.9] tracking-[0.02em] text-[clamp(3.1rem,12.6vw,15rem)]">
+          <span class="block text-left whitespace-nowrap -translate-x-[0.22em]">
+            RODERICK
+          </span>
+          <span class="block text-right whitespace-nowrap translate-x-[0.22em] mt-2 sm:mt-4">
+            STEAKHOUSE
+          </span>
+        </p>
+      </div>
+    </section>
+
+    <!-- Minimal Founder Section -->
+    <section class="relative py-20 sm:py-24 md:py-28 px-6 sm:px-10 lg:px-14 bg-[#1A130D] text-ivory overflow-hidden">
+      <!-- Subtle Warm Ambient Glow -->
+      <div
+        aria-hidden="true"
+        class="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_24%_45%,rgba(197,160,89,0.07)_0%,transparent_58%)]"
+      ></div>
+
+      <div class="relative z-10 max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-12 md:gap-16 items-center">
+        <!-- Left Column: Clean Portrait with Minimal Architectural Hairline -->
+        <div class="md:col-span-5 flex justify-center md:justify-start">
+          <div class="relative w-full max-w-sm md:max-w-[400px]">
+            <div
+              aria-hidden="true"
+              class="hidden sm:block pointer-events-none absolute -bottom-3 -right-3 w-full h-full border border-brass-400/20"
+            ></div>
+            <div class="relative overflow-hidden bg-obsidian-950 border border-ivory/10 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+              <img
+                src="/rod.webp"
+                alt="Founder Roderick Roxas Orfella Jr."
+                class="w-full h-auto object-cover object-top"
+                loading="lazy"
+              />
             </div>
           </div>
         </div>
 
-        <!-- Right Column: Clean Typography & Story Narrative -->
-        <div class="md:col-span-7 flex flex-col items-center md:items-start text-center md:text-left space-y-5">
-          
-          <!-- Kicker: — ABOUT — -->
-          <div class="flex items-center gap-3">
-            <span class="w-8 h-[1px] bg-[#8C651E]/60"></span>
-            <span class="text-xs uppercase tracking-[0.3em] font-cinzel font-semibold text-[#8C651E]">
-              ABOUT
+        <!-- Right Column: Minimal Editorial Narrative & Signature Strip -->
+        <div class="md:col-span-7 flex flex-col items-center md:items-start text-center md:text-left">
+          <div class="flex items-center gap-3 mb-6">
+            <span class="w-8 h-[1px] bg-brass-400/60"></span>
+            <span class="font-sans text-[10px] tracking-[0.32em] uppercase text-brass-300/85">
+              The Founder
             </span>
-            <span class="w-8 h-[1px] bg-[#8C651E]/60"></span>
           </div>
 
-          <!-- Section Heading -->
-          <h2 class="font-cinzel text-2xl sm:text-3xl md:text-4xl font-bold tracking-[0.16em] text-[#1A1816] uppercase leading-tight">
-            RODERICK'S STEAKHOUSE
-          </h2>
-
-          <!-- Body Copy (Clean, refined, Wolfgang-style brevity) -->
-          <p class="text-sm sm:text-base text-[#3E3832] font-serif leading-relaxed max-w-xl">
-            Founded by <strong>Roderick Roxas Orfella</strong>, Roderick Steak House represents the pinnacle of artisanal butchery and dry-aged steak excellence in the Philippines. We pride ourselves on our renowned USDA Prime steaks dry-aged for up to 45 days in custom Himalayan salt chambers, paired with fresh seasonal delicacies and an award-winning cellar reserve.
+          <p class="font-alegreya text-base sm:text-lg lg:text-[1.18rem] text-ivory/90 leading-[1.68] max-w-lg">
+            Founded by <strong class="font-semibold text-ivory">Roderick Roxas Orfella Jr.</strong>, Roderick’s Steakhouse is built around a passion for great steaks and exceptional dining. We take pride in serving carefully selected USDA Prime cuts, dry-aged for up to 45 days in our custom Himalayan salt chambers to bring out their rich flavor and tenderness. Paired with fresh seasonal selections and a thoughtfully curated wine collection, every visit is made to be a dining experience worth remembering.
           </p>
 
-          <!-- Read More Button (Wolfgang's Rectangular Bordered Button) -->
-          <div class="pt-2">
-            <button
-              @click="goToAbout"
-              class="px-8 py-3 border border-[#1A1816] bg-transparent text-[#1A1816] font-cinzel text-xs font-bold tracking-[0.25em] uppercase hover:bg-[#1A1816] hover:text-[#F5F2EB] active:scale-95 transition-all shadow-sm"
-            >
-              READ MORE
-            </button>
+          <!-- Minimal Signature -->
+          <div class="w-full max-w-lg mt-8 pt-6 border-t border-ivory/10">
+            <p class="font-italianno text-3xl text-ivory/95 leading-none">
+              Roderick Roxas Orfella Jr.
+            </p>
+            <p class="mt-1.5 font-sans text-[10px] tracking-[0.26em] uppercase text-ivory/50">
+              Founder &amp; Proprietor
+            </p>
           </div>
-
         </div>
-
       </div>
     </section>
   </div>

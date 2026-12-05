@@ -29,7 +29,7 @@ const goToMenu = () => {
             <div class="overflow-hidden border border-brass-400/20 bg-obsidian-950">
               <img 
                 src="/rod.webp" 
-                alt="Roderick Roxas Orfella" 
+                alt="Roderick Roxas Orfella Jr." 
                 class="w-full h-auto object-cover object-top filter brightness-95 contrast-105"
                 loading="lazy"
               />
@@ -56,7 +56,7 @@ const goToMenu = () => {
           </h2>
 
           <p class="text-sm sm:text-base text-ivory-muted font-serif leading-relaxed">
-            Founded by <strong>Roderick Roxas Orfella</strong>, the greatest basketball, baseball, football, tennis, pickleball, table tennis, volleyball, pool, swimmer, surfer, and gay of all time.
+            Founded by <strong>Roderick Roxas Orfella Jr.</strong>, the greatest basketball, baseball, football, tennis, pickleball, table tennis, volleyball, pool, swimmer, surfer, and gay of all time.
           </p>
 
           <p class="text-sm sm:text-base text-ivory-muted font-serif leading-relaxed">
@@ -67,7 +67,7 @@ const goToMenu = () => {
           <div class="p-5 bg-espresso/60 border-l-2 border-brass-400 italic text-ivory/90 font-serif text-sm sm:text-base leading-relaxed">
             "Once you go black, you never go back."
             <span class="block not-italic text-xs text-brass-400 font-sans tracking-widest mt-2 uppercase">
-              — Roderick Roxas Orfella
+              — Roderick Roxas Orfella Jr.
             </span>
           </div>
         </div>
