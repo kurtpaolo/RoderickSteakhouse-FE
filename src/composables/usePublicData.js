@@ -36,16 +36,18 @@ const diningAreas = ref(initialCache?.dining_areas || [])
 const menuLoaded = ref(false)
 const areasLoaded = ref(false)
 
+let lastLoadedAt = 0
 let menuPromise = null
 let areasPromise = null
 let bootstrapPromise = null
 
 export function usePublicData() {
   const loadBootstrap = async (force = false) => {
-    if (menuLoaded.value && areasLoaded.value && !force) return
+    if (menuLoaded.value && areasLoaded.value && !force && Date.now() - lastLoadedAt < 30000) return
     if (bootstrapPromise && !force) return bootstrapPromise
 
     bootstrapPromise = api.get('/bootstrap').then((response) => {
+      lastLoadedAt = Date.now()
       const data = response.data.data || {}
       categories.value = data.categories || []
       menuItems.value = data.items || []
@@ -65,11 +67,12 @@ export function usePublicData() {
   }
 
   const loadMenu = async (force = false) => {
-    if (menuLoaded.value && !force) return
+    if (menuLoaded.value && !force && Date.now() - lastLoadedAt < 30000) return
     if (bootstrapPromise && !force) return bootstrapPromise
     if (menuPromise && !force) return menuPromise
 
     menuPromise = api.get('/menu').then((response) => {
+      lastLoadedAt = Date.now()
       categories.value = response.data.data.categories || []
       menuItems.value = response.data.data.items || []
       menuLoaded.value = true
@@ -86,7 +89,7 @@ export function usePublicData() {
   }
 
   const loadDiningAreas = async (force = false) => {
-    if (areasLoaded.value && !force) return
+    if (areasLoaded.value && !force && Date.now() - lastLoadedAt < 30000) return
     if (bootstrapPromise && !force) return bootstrapPromise
     if (areasPromise && !force) return areasPromise
 

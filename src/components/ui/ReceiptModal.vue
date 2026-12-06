@@ -12,7 +12,7 @@ const showAllItems = ref(false)
 const RECEIPT_PREVIEW_LIMIT = 4
 
 const latestPayment = computed(() => {
-  return props.receipt?.payments?.[0] || null
+  return [...(props.receipt?.payments || [])].filter(p => p.receipt_number).sort((a,b) => b.id-a.id)[0] || null
 })
 
 watch(() => [props.isOpen, props.receipt?.id], () => {
@@ -31,16 +31,16 @@ const handlePrint = () => {
 </script>
 
 <template>
-  <div v-if="isOpen && receipt" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85" @click="emit('close')">
+  <div v-if="isOpen && receipt" role="dialog" aria-modal="true" aria-label="Reservation payment acknowledgement" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85" @click="emit('close')">
     <div
-      class="relative w-full max-w-lg bg-ivory text-obsidian-950 rounded-xl shadow-2xl p-6 border border-brass-400 overflow-hidden max-h-[90vh] overflow-y-auto"
+      class="receipt-paper relative w-full max-w-lg bg-ivory text-obsidian-950 shadow-2xl p-6 sm:p-7 border border-obsidian-950/20 overflow-hidden max-h-[90vh] overflow-y-auto"
       @click.stop
     >
       <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-brass-600 via-brass-400 to-brass-600"></div>
 
       <div class="flex items-center justify-between pb-3 border-b border-obsidian-950/10 no-print">
         <span class="text-[10px] font-mono uppercase tracking-widest text-obsidian-950/60 font-semibold">
-          Official Digital Receipt
+          Reservation Payment Acknowledgement
         </span>
         <div class="flex items-center gap-2">
           <button
@@ -49,7 +49,7 @@ const handlePrint = () => {
           >
             Print Slip
           </button>
-          <button
+          <button aria-label="Close"
             @click="emit('close')"
             class="p-1 text-obsidian-950/60 hover:text-obsidian-950 text-base leading-none"
           >
@@ -150,11 +150,11 @@ const handlePrint = () => {
 
         <div class="space-y-1.5 pt-2 border-t border-obsidian-950/15">
           <div class="flex justify-between text-xs">
-            <span class="text-obsidian-950/80">Table Reservation Holding Deposit:</span>
+            <span class="text-obsidian-950/80">Table Reservation Charge:</span>
             <span class="font-mono font-bold">₱{{ Number(receipt.table_deposit_amount || 0).toLocaleString() }}</span>
           </div>
           <div v-if="Number(receipt.meal_deposit_amount) > 0" class="flex justify-between text-xs">
-            <span class="text-obsidian-950/80">Meal Pre-Order Deposit:</span>
+            <span class="text-obsidian-950/80">Food Preorder Charge:</span>
             <span class="font-mono font-bold">₱{{ Number(receipt.meal_deposit_amount).toLocaleString() }}</span>
           </div>
           <div v-if="latestPayment" class="flex justify-between text-xs text-obsidian-950/60 font-mono">
@@ -172,6 +172,13 @@ const handlePrint = () => {
           </div>
         </div>
 
+        <div v-if="receipt.payment_summary" class="border-t border-obsidian-950/20 pt-3 space-y-1 text-xs">
+          <div>Verified payments: ₱{{ Number(receipt.payment_summary.received).toFixed(2) }}</div>
+          <div>Recorded refunds: ₱{{ Number(receipt.payment_summary.refunded).toFixed(2) }}</div>
+          <div>Net verified payments: ₱{{ Number(receipt.payment_summary.credit).toFixed(2) }}</div>
+          <div>Balance: ₱{{ Number(receipt.payment_summary.balance).toFixed(2) }}</div>
+          <div v-if="Number(receipt.payment_summary.overpayment) > 0">Overpayment awaiting reconciliation: ₱{{ Number(receipt.payment_summary.overpayment).toFixed(2) }}</div>
+        </div>
         <div class="text-center pt-1 text-[10px] text-obsidian-950/50 space-y-0.5">
           <p class="font-semibold text-obsidian-950/70">Status: {{ receipt.status }}</p>
           <p>Present this reservation code or receipt slip upon arrival.</p>
@@ -218,3 +225,12 @@ const handlePrint = () => {
     </div>
   </div>
 </template>
+
+<style>
+@media print {
+  body * { visibility: hidden; }
+  .receipt-paper, .receipt-paper * { visibility: visible; }
+  .receipt-paper { position: absolute !important; inset: 0 auto auto 0 !important; width: 100% !important; max-height: none !important; overflow: visible !important; box-shadow: none !important; }
+  .no-print, .no-print * { display: none !important; }
+}
+</style>

@@ -1,16 +1,17 @@
 <script setup>
+import { onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { RefreshCw, ExternalLink, LogOut } from 'lucide-vue-next'
+import { Home, LogOut } from 'lucide-vue-next'
 import { useAuth } from '../../composables/useAuth'
 import { useAdminData } from '../../composables/useAdminData'
 
 const route = useRoute()
 const router = useRouter()
-const { logout } = useAuth()
-const { isRefreshing, isLoading, loadOverview, clearAdminData } = useAdminData()
+const { logout, role } = useAuth()
+const { startAutoSync, stopAutoSync, clearAdminData } = useAdminData()
 
 const adminNavItems = [
-  { name: 'BOOKINGS', path: '/admin/bookings' },
+  ...(role.value === 'admin' ? [{ name: 'BOOKINGS', path: '/admin/bookings' }] : []),
   { name: 'MENU', path: '/admin/menu' },
   { name: 'INVENTORY', path: '/admin/inventory' },
 ]
@@ -19,86 +20,78 @@ const navigateTo = (path) => {
   router.push(path)
 }
 
-const handleRefresh = async () => {
-  try {
-    await loadOverview(true)
-  } catch (err) {
-    if (err?.response?.status === 401 || err?.response?.status === 403) {
-      clearAdminData()
-      await logout()
-      router.replace('/admin/login')
-    }
-  }
-}
-
 const handleSignOut = async () => {
+  stopAutoSync()
   clearAdminData()
   await logout()
-  router.replace('/admin/login')
+  router.replace('/')
 }
+
+onMounted(() => {
+  startAutoSync(async () => {
+    clearAdminData()
+    await logout()
+    router.replace('/')
+  })
+})
+
+onUnmounted(() => {
+  stopAutoSync()
+})
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 w-full bg-obsidian-950/90 backdrop-blur-md border-b border-brass-400/20">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-      <!-- Top-left Brand Title matching Home Page Header -->
-      <div
-        @click="navigateTo('/admin/bookings')"
-        class="cursor-pointer group flex items-center gap-3 select-none"
+  <header class="sticky top-0 z-40 w-full bg-obsidian-950/90 backdrop-blur-md border-b border-ivory/10">
+    <div class="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 h-16 sm:h-20 flex items-center justify-between gap-4">
+      <!-- Minimal Wordmark matching Navbar & Footer -->
+      <button
+        type="button"
+        @click="navigateTo(role === 'admin' ? '/admin/bookings' : '/admin/inventory')"
+        class="group flex items-baseline gap-2.5 select-none text-left focus:outline-none"
       >
-        <div class="w-8 h-8 rounded border border-brass-400/60 flex items-center justify-center text-brass-400 group-hover:border-brass-300 transition-colors">
-          <span class="font-cinzel text-base font-bold">R</span>
-        </div>
-        <div class="flex flex-col">
-          <span class="font-cinzel text-lg sm:text-xl font-bold tracking-[0.2em] text-ivory group-hover:text-brass-300 transition-colors">
-            RODERICK
-          </span>
-          <span class="text-[8px] uppercase tracking-[0.3em] text-brass-400 font-medium">
-            STEAKHOUSE
-          </span>
-        </div>
-      </div>
+        <span class="font-bacasime text-xl sm:text-2xl tracking-[0.18em] uppercase text-ivory group-hover:text-brass-200 transition-colors leading-none">
+          RODERICK
+        </span>
+        <span class="font-italianno text-2xl sm:text-[1.7rem] text-brass-300/85 leading-none">
+          Steakhouse
+        </span>
+        <span class="hidden sm:inline-block self-center ml-1 px-1.5 py-0.5 border border-brass-400/35 text-[9px] font-sans uppercase tracking-[0.22em] text-brass-300 leading-none">
+          Ops
+        </span>
+      </button>
 
-      <!-- Separate Admin Navigation Pages -->
-      <nav class="hidden md:flex items-center space-x-9 text-xs uppercase tracking-[0.2em] font-cinzel">
+      <!-- Desktop Admin Navigation -->
+      <nav class="hidden md:flex items-center gap-8 text-[11px] uppercase tracking-[0.22em] font-sans">
         <button
           v-for="item in adminNavItems"
           :key="item.path"
+          type="button"
           @click="navigateTo(item.path)"
-          class="relative py-2 transition-colors hover:text-brass-300 font-medium"
-          :class="route.path === item.path ? 'text-brass-400 font-semibold' : 'text-ivory/70'"
+          class="relative py-2 transition-colors hover:text-ivory"
+          :class="route.path === item.path ? 'text-ivory font-medium' : 'text-ivory/55 font-normal'"
         >
           {{ item.name }}
           <span
             v-if="route.path === item.path"
-            class="absolute bottom-0 left-0 w-full h-[2px] bg-brass-400"
+            class="absolute bottom-0 left-0 w-full h-[1.5px] bg-brass-300/85"
           ></span>
         </button>
       </nav>
 
       <!-- Right Controls -->
-      <div class="flex items-center gap-2">
-        <button
-          @click="handleRefresh"
-          :disabled="isRefreshing || isLoading"
-          title="Refresh Data"
-          class="h-9 px-3 rounded border border-brass-400/30 text-brass-300 text-xs hover:bg-brass-400/10 inline-flex items-center gap-1.5 disabled:opacity-50"
-        >
-          <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isRefreshing }" />
-          <span class="hidden sm:inline">{{ isRefreshing ? 'Syncing...' : 'Refresh' }}</span>
-        </button>
-
+      <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
         <router-link
-          to="/"
-          class="h-9 px-3 rounded border border-ivory/20 text-ivory/80 text-xs hover:border-brass-400/50 hover:text-brass-300 inline-flex items-center gap-1.5"
+          to="/" aria-label="Return to public site"
+          class="h-9 px-3.5 border border-ivory/20 text-ivory/75 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/55 hover:text-ivory inline-flex items-center gap-1.5 transition-colors"
         >
-          <span class="hidden sm:inline">Public Site</span>
-          <ExternalLink class="w-3.5 h-3.5" />
+          <Home class="w-3.5 h-3.5" />
+          <span class="hidden sm:inline">Home</span>
         </router-link>
 
         <button
-          @click="handleSignOut"
-          class="h-9 px-3 rounded bg-rose-950/70 border border-rose-500/40 text-rose-200 text-xs hover:bg-rose-900/80 inline-flex items-center gap-1.5"
+          type="button"
+          aria-label="Sign out" @click="handleSignOut"
+          class="h-9 px-3.5 border border-rose-500/35 text-rose-300 font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-rose-500/10 hover:border-rose-400/60 inline-flex items-center gap-1.5 transition-colors"
         >
           <LogOut class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Sign Out</span>
@@ -107,13 +100,14 @@ const handleSignOut = async () => {
     </div>
 
     <!-- Mobile Nav -->
-    <div class="md:hidden border-t border-brass-400/10 bg-obsidian-950 px-4 py-2 flex items-center justify-around text-[10px] font-cinzel tracking-widest uppercase">
+    <div class="md:hidden border-t border-ivory/10 bg-obsidian-950 px-4 py-2 flex items-center justify-around text-[10px] font-sans tracking-[0.22em] uppercase">
       <button
         v-for="item in adminNavItems"
         :key="item.path"
+        type="button"
         @click="navigateTo(item.path)"
-        :class="route.path === item.path ? 'text-brass-400 font-bold' : 'text-ivory/60'"
-        class="py-1"
+        :class="route.path === item.path ? 'text-ivory font-semibold border-b border-brass-300 pb-0.5' : 'text-ivory/55'"
+        class="py-1 transition-colors"
       >
         {{ item.name }}
       </button>

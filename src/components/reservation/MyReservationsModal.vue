@@ -49,7 +49,7 @@ watch(() => props.isOpen, (open) => {
             <RefreshCw class="w-3.5 h-3.5" :class="{ 'animate-spin': isLoading }" />
             <span>{{ isLoading ? 'Syncing...' : 'Refresh' }}</span>
           </button>
-          <button @click="emit('close')" class="text-ivory-muted hover:text-ivory text-xl p-1">✕</button>
+          <button aria-label="Close" @click="emit('close')" class="text-ivory-muted hover:text-ivory text-xl p-1">✕</button>
         </div>
       </div>
 

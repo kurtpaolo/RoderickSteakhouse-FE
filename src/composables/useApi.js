@@ -5,6 +5,7 @@ const baseURL = import.meta.env.VITE_API_BASE_URL || '/api/v1'
 
 const api = axios.create({
   baseURL,
+  timeout: 20000,
   headers: {
     Accept: 'application/json',
   },
@@ -17,6 +18,13 @@ api.interceptors.request.use((config) => {
     config.headers.Authorization = `Bearer ${token}`
   }
   return config
+})
+
+api.interceptors.response.use(response => response, error => {
+  if (error?.response?.status === 401 && !String(error.config?.url || '').startsWith('/auth/login')) {
+    window.dispatchEvent(new Event('roderick-auth-expired'))
+  }
+  return Promise.reject(error)
 })
 
 export default api

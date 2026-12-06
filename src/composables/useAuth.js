@@ -29,7 +29,11 @@ function clearSession() {
   lastFetchedAt = 0
   localStorage.removeItem('roderick_user')
   localStorage.removeItem('auth_token')
+  localStorage.removeItem('roderick_admin_cache_v2')
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('roderick-session-cleared'))
 }
+
+if (typeof window !== 'undefined') window.addEventListener('roderick-auth-expired', clearSession)
 
 export function useAuth() {
   const isAuthenticated = computed(() => !!currentSession.value && !!localStorage.getItem('auth_token'))
@@ -73,6 +77,7 @@ export function useAuth() {
 
     mePromise = api.get('/auth/me')
       .then((response) => {
+        if (localStorage.getItem('auth_token') !== token) return currentSession.value
         const updated = {
           ...currentSession.value,
           ...response.data.data,
@@ -82,7 +87,9 @@ export function useAuth() {
         lastFetchedAt = Date.now()
         return updated
       })
-      .catch(() => {
+      .catch((err) => {
+        if (localStorage.getItem('auth_token') !== token) return currentSession.value
+        if (err?.response?.status !== 401 && err?.response?.status !== 403) return currentSession.value
         clearSession()
         return null
       })
@@ -103,6 +110,7 @@ export function useAuth() {
       // Ignore network/401 errors on logout and always clear local state
     } finally {
       clearSession()
+      if (typeof window !== 'undefined') window.dispatchEvent(new Event('roderick-signed-out'))
     }
   }
 

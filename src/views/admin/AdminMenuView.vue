@@ -13,7 +13,7 @@ import LuxSelect from '../../components/ui/LuxSelect.vue'
 import LuxCheckbox from '../../components/ui/LuxCheckbox.vue'
 
 const router = useRouter()
-const { logout } = useAuth()
+const { logout, role } = useAuth()
 const { categories, menuItems, isLoading, loadError, loadOverview, syncAdminCache, clearAdminData } = useAdminData()
 const { upsertMenuItem, removeMenuItem } = usePublicData()
 
@@ -32,22 +32,17 @@ const form = ref({
   price: '',
   description: '',
   is_available: true,
-  current_stock: 12,
-  unit: 'cuts',
-  minimum_threshold: 4,
+  current_stock: 0,
   imageFile: null,
   previewUrl: null,
 })
 
-const UNIT_OPTIONS = ['cuts', 'bottles', 'pieces', 'kg', 'grams', 'liters'].map(u => ({ value: u, label: u }))
-
-const defaultUnitForCategory = (categoryId) => {
-  const cat = categories.value.find(c => Number(c.id) === Number(categoryId))
-  const lower = (cat?.name || '').toLowerCase()
-  if (lower.includes('wine')) return 'bottles'
-  if (lower.includes('steak')) return 'cuts'
-  return 'pieces'
+const toggleDish = async (item) => {
+  const response = await api.patch(`/admin/menu-items/${item.id}/availability`)
+  Object.assign(item, response.data.data)
+  await loadOverview(true)
 }
+
 const fileInputRef = ref(null)
 const dishModalRef = ref(null)
 const isSaving = ref(false)
@@ -85,7 +80,7 @@ onMounted(async () => {
     if (err?.response?.status === 401 || err?.response?.status === 403) {
       clearAdminData()
       await logout()
-      router.replace('/admin/login')
+      router.replace('/')
     }
   }
 })
@@ -185,9 +180,7 @@ const openAddModal = () => {
     price: '',
     description: '',
     is_available: true,
-    current_stock: 12,
-    unit: defaultUnitForCategory(defaultCatId),
-    minimum_threshold: 4,
+    current_stock: 0,
     imageFile: null,
     previewUrl: null,
   }
@@ -199,7 +192,6 @@ const openAddModal = () => {
 const handleCategorySelect = (val) => {
   clearFieldError('category_id')
   if (!editingItemId.value) {
-    form.value.unit = defaultUnitForCategory(val)
   }
 }
 
@@ -216,11 +208,9 @@ const openEditModal = (item) => {
     price: item.price,
     description: item.description,
     is_available: Boolean(item.is_available),
-    current_stock: item.stock_remaining ?? 12,
-    unit: item.inventory_unit || defaultUnitForCategory(item.category_id),
-    minimum_threshold: item.minimum_threshold ?? 4,
+    current_stock: item.stock_remaining ?? 0,
     imageFile: null,
-    previewUrl: brokenImages.value[item.id] ? null : (item.image_url || null),
+    previewUrl: brokenImages.value[item.id] === item.image_url ? null : (item.image_url || null),
   }
   modalError.value = ''
   fieldErrors.value = {}
@@ -283,11 +273,8 @@ const handleSaveDish = async () => {
     fieldErrors.value.price = 'Enter a valid price.'
   }
   if (!String(form.value.description || '').trim()) fieldErrors.value.description = 'Description is required.'
-  if (form.value.current_stock === '' || form.value.current_stock === null || Number(form.value.current_stock) < 0) {
+  if (!editingItemId.value && (form.value.current_stock === '' || form.value.current_stock === null || !Number.isInteger(Number(form.value.current_stock)) || Number(form.value.current_stock) < 0)) {
     fieldErrors.value.current_stock = 'Enter valid stock quantity.'
-  }
-  if (form.value.minimum_threshold === '' || form.value.minimum_threshold === null || Number(form.value.minimum_threshold) < 0) {
-    fieldErrors.value.minimum_threshold = 'Enter valid alert threshold.'
   }
   if (Object.keys(fieldErrors.value).length > 0) {
     await scrollModalError()
@@ -303,9 +290,7 @@ const handleSaveDish = async () => {
     fd.append('price', String(form.value.price))
     fd.append('description', form.value.description)
     fd.append('is_available', form.value.is_available ? '1' : '0')
-    fd.append('unit', form.value.unit || defaultUnitForCategory(form.value.category_id))
-    fd.append('current_stock', String(Number(form.value.current_stock)))
-    fd.append('minimum_threshold', String(Number(form.value.minimum_threshold)))
+    if (!editingItemId.value) fd.append('current_stock', String(Number(form.value.current_stock)))
     if (form.value.imageFile) {
       fd.append('image', form.value.imageFile)
     }
@@ -367,7 +352,7 @@ const handleDeleteDish = async () => {
     cleanupTempPreview()
     isDeleteModalOpen.value = false
     isDishModalOpen.value = false
-    bannerMessage.value = `Deleted "${name}".`
+    bannerMessage.value = `Archived "${name}".`
   } catch (err) {
     deleteModalError.value = err?.response?.data?.message || 'Unable to delete item.'
   } finally {
@@ -375,8 +360,8 @@ const handleDeleteDish = async () => {
   }
 }
 
-const markBroken = (id) => {
-  brokenImages.value = { ...brokenImages.value, [id]: true }
+const markBroken = (item) => {
+  brokenImages.value = { ...brokenImages.value, [item.id]: item.image_url }
 }
 </script>
 
@@ -384,20 +369,24 @@ const markBroken = (id) => {
   <div class="min-h-screen bg-obsidian-950 text-ivory flex flex-col">
     <AdminHeader />
 
-    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-10 lg:px-14 py-7 space-y-6">
       <!-- Top Bar -->
-      <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-brass-400/15">
-        <div class="flex flex-wrap items-center gap-3">
-          <h1 class="font-cinzel text-base sm:text-lg tracking-[0.18em] text-ivory uppercase">
-            Menu
-          </h1>
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
+      <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-ivory/10">
+        <div class="space-y-3">
+          <div>
+            <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-ivory/50">Culinary Catalog</p>
+            <h1 class="font-bacasime text-2xl sm:text-[1.75rem] tracking-[0.14em] text-ivory uppercase leading-none mt-1.5">
+              The Menu
+            </h1>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.2em]">
             <button
               @click="selectedCategoryFilter = 'all'"
-              class="px-3 py-1 rounded border transition-colors"
+              class="px-3.5 py-2 border transition-colors"
               :class="selectedCategoryFilter === 'all'
-                ? 'bg-brass-400 text-obsidian-950 border-brass-400 font-bold'
-                : 'bg-espresso-900 border-brass-400/20 text-ivory-muted hover:text-ivory'"
+                ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
+                : 'bg-obsidian-900 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/35'"
             >
               All
             </button>
@@ -405,10 +394,10 @@ const markBroken = (id) => {
               v-for="cat in categories"
               :key="cat.id"
               @click="selectedCategoryFilter = cat.id"
-              class="px-3 py-1 rounded border transition-colors"
+              class="px-3.5 py-2 border transition-colors"
               :class="Number(selectedCategoryFilter) === Number(cat.id)
-                ? 'bg-brass-400 text-obsidian-950 border-brass-400 font-bold'
-                : 'bg-espresso-900 border-brass-400/20 text-ivory-muted hover:text-ivory'"
+                ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
+                : 'bg-obsidian-900 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/35'"
             >
               {{ cat.name }}
             </button>
@@ -416,50 +405,50 @@ const markBroken = (id) => {
         </div>
 
         <button
-          @click="openAddModal"
-          class="px-4 py-2 rounded bg-brass-400 text-obsidian-950 text-xs font-bold uppercase tracking-wider hover:bg-brass-300 inline-flex items-center gap-1.5"
+          v-if="role === 'admin'" @click="openAddModal"
+          class="px-4 py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] inline-flex items-center gap-1.5 transition-all"
         >
-          <Plus class="w-4 h-4" />
+          <Plus class="w-3.5 h-3.5" />
           <span>Add Item</span>
         </button>
       </div>
 
-      <div v-if="loadError" class="p-3 rounded-lg bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs">
+      <div v-if="loadError" class="p-3.5 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs">
         {{ loadError }}
       </div>
-      <div v-if="bannerMessage" class="p-3 rounded-lg bg-emerald-950/60 border border-emerald-500/50 text-emerald-200 text-xs flex items-center justify-between">
+      <div v-if="bannerMessage" class="p-3.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs flex items-center justify-between">
         <span>{{ bannerMessage }}</span>
-        <button @click="bannerMessage = ''" class="text-emerald-300 hover:text-white"><X class="w-4 h-4" /></button>
+        <button @click="bannerMessage = ''" class="text-emerald-300 hover:text-ivory"><X class="w-4 h-4" /></button>
       </div>
 
       <!-- Loading Skeleton -->
       <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-3 animate-pulse">
-        <div v-for="n in 6" :key="n" class="h-20 bg-espresso-900 border border-brass-400/15 rounded-lg"></div>
+        <div v-for="n in 6" :key="n" class="h-24 bg-obsidian-900 border border-ivory/15"></div>
       </div>
 
       <!-- Empty State -->
-      <div v-else-if="menuSections.length === 0" class="py-14 px-4 flex flex-col items-center justify-center gap-2.5 text-center text-xs text-ivory-muted bg-espresso-900 border border-brass-400/20 rounded-lg">
-        <UtensilsCrossed class="w-8 h-8 text-brass-400/55" />
-        <span>No dishes found in this category.</span>
+      <div v-else-if="menuSections.length === 0" class="py-16 px-4 flex flex-col items-center justify-center gap-3 text-center text-xs text-ivory/55 bg-obsidian-900 border border-ivory/15">
+        <UtensilsCrossed class="w-7 h-7 text-ivory/35" />
+        <span class="font-sans uppercase tracking-[0.2em] text-[10px]">No dishes found in this category</span>
       </div>
 
-      <!-- Clean Menu Grid (Grouped by Category in All) -->
-      <div v-else class="space-y-6">
-        <section v-for="section in menuSections" :key="section.id" class="space-y-2.5">
-          <div v-if="section.name" class="flex items-center gap-3">
-            <h2 class="font-cinzel text-xs font-bold tracking-[0.2em] text-brass-400 uppercase flex-shrink-0">
+      <!-- Editorial Menu Grid (Grouped by Category in All) -->
+      <div v-else class="space-y-7">
+        <section v-for="section in menuSections" :key="section.id" class="space-y-3">
+          <div v-if="section.name" class="flex items-center gap-3.5">
+            <h2 class="font-bacasime text-sm tracking-[0.22em] text-brass-300 uppercase flex-shrink-0">
               {{ section.name }}
             </h2>
-            <div class="h-px flex-1 bg-brass-400/20"></div>
+            <div class="h-px flex-1 bg-ivory/15"></div>
             <button
               v-if="section.totalCount > CATEGORY_PREVIEW_LIMIT"
               type="button"
               @click="openCategoryTab(section.id)"
-              class="px-2.5 py-0.5 rounded border border-brass-400/35 text-[11px] font-mono text-brass-300 hover:bg-brass-400/10 hover:text-brass-200 inline-flex items-center gap-1 flex-shrink-0 transition-colors"
+              class="px-3 py-1 border border-ivory/20 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/75 hover:border-ivory/60 hover:text-ivory inline-flex items-center gap-1 flex-shrink-0 transition-colors"
             >
               <span>More (+{{ section.totalCount - CATEGORY_PREVIEW_LIMIT }}) →</span>
             </button>
-            <span v-else class="text-[11px] font-mono text-ivory-muted flex-shrink-0">
+            <span v-else class="text-[11px] font-mono text-ivory/45 flex-shrink-0">
               {{ section.totalCount }}
             </span>
           </div>
@@ -468,71 +457,71 @@ const markBroken = (id) => {
             <div
               v-for="item in section.items"
               :key="item.id"
-              class="p-3.5 bg-espresso-900 border border-brass-400/20 rounded-lg flex items-center justify-between gap-3 text-xs hover:border-brass-400/40 transition-colors"
+              class="p-4 bg-obsidian-900 border border-ivory/15 flex items-center justify-between gap-3.5 text-xs hover:border-ivory/35 transition-colors"
             >
               <div class="flex items-center gap-3.5 min-w-0">
-                <div class="w-14 h-14 rounded bg-obsidian-950 border border-brass-400/25 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                <div class="w-14 h-14 bg-obsidian-950 border border-ivory/15 overflow-hidden flex-shrink-0 flex items-center justify-center">
                   <img
-                    v-if="item.image_url && !brokenImages[item.id]"
+                    v-if="item.image_url && brokenImages[item.id] !== item.image_url"
                     :src="item.image_url"
                     :alt="item.name"
                     loading="lazy"
                     decoding="async"
-                    @error="markBroken(item.id)"
+                    @error="markBroken(item)"
                     class="w-full h-full object-cover"
                   />
-                  <UtensilsCrossed v-else class="w-5 h-5 text-brass-400/40" />
+                  <UtensilsCrossed v-else class="w-5 h-5 text-ivory/25" />
                 </div>
 
-                <div class="min-w-0 space-y-1">
-                  <div class="font-semibold text-ivory truncate text-sm">{{ item.name }}</div>
+                <div class="min-w-0 space-y-1.5">
+                  <div class="font-alegreya text-[16px] text-ivory truncate leading-snug">{{ item.name }}</div>
                   <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
-                    <span class="text-brass-400 font-bold">₱{{ Number(item.price).toLocaleString() }}</span>
-                    <span class="text-ivory-muted">• {{ item.category }}</span>
+                    <span class="text-brass-300 font-semibold">₱{{ Number(item.price).toLocaleString() }}</span>
+                    <span class="text-ivory/45">• {{ item.category }}</span>
                     <span
-                      class="px-1.5 py-0.5 rounded text-[9px] uppercase border"
+                      class="px-1.5 py-0.5 text-[9px] uppercase tracking-wider border"
                       :class="item.is_available && item.in_stock !== false
-                        ? 'border-emerald-500/35 text-emerald-400 bg-emerald-500/10'
-                        : 'border-rose-500/35 text-rose-400 bg-rose-500/10'"
+                        ? 'border-emerald-500/35 text-emerald-300 bg-emerald-500/10'
+                        : 'border-rose-500/35 text-rose-300 bg-rose-500/10'"
                     >
                       {{ !item.is_available ? 'Hidden' : item.in_stock === false ? 'Out of Stock' : 'Available' }}
                     </span>
                     <span
                       v-if="item.stock_remaining !== null && item.stock_remaining !== undefined"
-                      class="px-1.5 py-0.5 rounded text-[9px] uppercase border"
+                      class="px-1.5 py-0.5 text-[9px] uppercase tracking-wider border"
                       :class="item.stock_remaining <= 0
                         ? 'border-rose-500/35 text-rose-300 bg-rose-500/10'
                         : item.is_low_stock
-                          ? 'border-amber-500/35 text-amber-300 bg-amber-500/10'
-                          : 'border-brass-400/25 text-ivory-muted bg-obsidian-950/60'"
+                          ? 'border-brass-400/45 text-brass-300 bg-brass-400/10'
+                          : 'border-ivory/15 text-ivory/60 bg-obsidian-950'"
                     >
-                      {{ item.stock_remaining }} {{ item.inventory_unit || 'left' }}
+                      {{ item.stock_remaining }} quantity
                     </span>
                   </div>
                 </div>
               </div>
 
               <button
-                @click="openEditModal(item)"
-                class="px-3 py-1.5 rounded border border-brass-400/40 text-brass-300 text-[11px] font-semibold uppercase tracking-wider hover:bg-brass-400/10 inline-flex items-center gap-1.5 flex-shrink-0"
+                :disabled="role !== 'admin' && item.is_archived" @click="role === 'admin' ? openEditModal(item) : toggleDish(item)"
+                class="px-3.5 py-1.5 border border-ivory/25 text-ivory/80 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/70 hover:text-ivory inline-flex items-center gap-1.5 flex-shrink-0 transition-colors"
               >
                 <Pencil class="w-3 h-3" />
-                <span>Edit</span>
+                <span>{{ role === 'admin' ? 'Edit' : item.is_archived ? 'Archived' : (item.is_available ? 'Mark unavailable' : 'Mark available') }}</span>
               </button>
             </div>
           </div>
         </section>
 
         <!-- Pagination (shown inside a specific category when exceeding 12 items) -->
-        <div v-if="selectedCategoryFilter !== 'all' && totalPages > 1" class="pt-2 flex items-center justify-between text-xs font-mono">
-          <span class="text-ivory-muted">
+        <div v-if="selectedCategoryFilter !== 'all' && totalPages > 1" class="pt-3 border-t border-ivory/10 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
+          <span class="text-ivory/55">
             Page {{ currentPage }} of {{ totalPages }} ({{ filteredMenuItems.length }} items)
           </span>
           <div class="flex items-center gap-1.5">
             <button
               @click="goToPage(currentPage - 1)"
               :disabled="currentPage === 1"
-              class="px-3 py-1.5 rounded border border-brass-400/25 bg-espresso-900 text-ivory-muted hover:text-ivory disabled:opacity-35"
+              class="px-3 py-1.5 border border-ivory/20 bg-obsidian-900 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/65 hover:text-ivory hover:border-ivory/50 disabled:opacity-35 transition-colors"
             >
               Prev
             </button>
@@ -540,17 +529,17 @@ const markBroken = (id) => {
               v-for="page in totalPages"
               :key="page"
               @click="goToPage(page)"
-              class="w-8 h-8 rounded border transition-colors"
+              class="w-8 h-8 border transition-colors"
               :class="page === currentPage
-                ? 'bg-brass-400 text-obsidian-950 border-brass-400 font-bold'
-                : 'bg-espresso-900 border-brass-400/25 text-ivory-muted hover:text-ivory'"
+                ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
+                : 'bg-obsidian-900 border-ivory/20 text-ivory/65 hover:text-ivory hover:border-ivory/50'"
             >
               {{ page }}
             </button>
             <button
               @click="goToPage(currentPage + 1)"
               :disabled="currentPage === totalPages"
-              class="px-3 py-1.5 rounded border border-brass-400/25 bg-espresso-900 text-ivory-muted hover:text-ivory disabled:opacity-35"
+              class="px-3 py-1.5 border border-ivory/20 bg-obsidian-900 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/65 hover:text-ivory hover:border-ivory/50 disabled:opacity-35 transition-colors"
             >
               Next
             </button>
@@ -561,54 +550,54 @@ const markBroken = (id) => {
 
     <!-- Add / Edit Dish Modal -->
     <div
-      v-if="isDishModalOpen"
+      v-if="isDishModalOpen" role="dialog" aria-modal="true" aria-label="Menu item"
       class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85"
       @click.self="closeModal"
     >
-      <div ref="dishModalRef" class="w-full max-w-lg bg-espresso-900 border border-brass-400/40 rounded-xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
-        <div class="h-1 w-full bg-gradient-to-r from-brass-400/20 via-brass-400 to-brass-400/20 flex-shrink-0"></div>
+      <div ref="dishModalRef" class="w-full max-w-lg bg-obsidian-900 border border-ivory/15 shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent flex-shrink-0"></div>
 
-        <div class="px-6 py-4 border-b border-brass-400/20 flex items-center justify-between flex-shrink-0">
-          <h2 class="font-cinzel text-sm font-bold tracking-widest uppercase text-ivory">
+        <div class="px-6 py-4 border-b border-ivory/10 flex items-center justify-between flex-shrink-0">
+          <h2 class="font-bacasime text-lg tracking-[0.14em] uppercase text-ivory">
             {{ editingItemId ? 'Edit Menu Item' : 'Add Menu Item' }}
           </h2>
-          <button @click="closeModal" class="text-ivory-muted hover:text-ivory p-1"><X class="w-4 h-4" /></button>
+          <button aria-label="Close" @click="closeModal" class="text-ivory/55 hover:text-ivory p-1 transition-colors"><X class="w-4 h-4" /></button>
         </div>
 
         <form @submit.prevent="handleSaveDish" novalidate class="p-6 space-y-4 text-xs overflow-y-auto">
           <!-- Photo Preview + Upload Trigger -->
           <div class="flex items-center gap-4" :data-error="Boolean(fieldErrors.image)">
             <div
-              class="w-20 h-20 rounded-lg bg-obsidian-950 border overflow-hidden flex-shrink-0 flex items-center justify-center"
-              :class="fieldErrors.image ? 'border-rose-500' : 'border-brass-400/30'"
+              class="w-20 h-20 bg-obsidian-950 border overflow-hidden flex-shrink-0 flex items-center justify-center"
+              :class="fieldErrors.image ? 'border-rose-500' : 'border-ivory/20'"
             >
               <img v-if="form.previewUrl" :src="form.previewUrl" alt="Preview" class="w-full h-full object-cover" />
-              <UtensilsCrossed v-else class="w-6 h-6 text-brass-400/40" />
+              <UtensilsCrossed v-else class="w-6 h-6 text-ivory/25" />
             </div>
             <div class="space-y-1.5 flex-1">
               <label
-                class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded border text-xs font-semibold uppercase tracking-wider hover:bg-brass-400/10"
-                :class="fieldErrors.image ? 'border-rose-500 text-rose-300' : 'border-brass-400/40 text-brass-300'"
+                class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 border font-sans text-[10px] font-semibold uppercase tracking-[0.2em] transition-colors"
+                :class="fieldErrors.image ? 'border-rose-500 text-rose-300 hover:bg-rose-500/10' : 'border-ivory/25 text-ivory/85 hover:border-ivory/65 hover:text-ivory'"
               >
                 <Upload class="w-3.5 h-3.5" />
                 <span>{{ form.previewUrl ? 'Change Photo' : 'Upload Photo' }}</span>
                 <input ref="fileInputRef" type="file" accept="image/*,.avif,.webp,.jpg,.jpeg,.png" class="hidden" @change="handleFilePick" />
               </label>
               <p v-if="fieldErrors.image" class="text-[11px] text-rose-400">{{ fieldErrors.image }}</p>
-              <p v-else class="text-[11px] text-ivory-muted">JPG, PNG, WebP, or AVIF (automatically optimized before upload).</p>
+              <p v-else class="text-[11px] text-ivory/50">JPG, PNG, WebP, or AVIF (automatically optimized before upload).</p>
             </div>
           </div>
 
           <!-- Name -->
           <div :data-error="Boolean(fieldErrors.name)">
-            <label class="block text-[10px] font-mono uppercase tracking-wider text-brass-400 mb-1">Item Name</label>
+            <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">Item Name</label>
             <input
               v-model="form.name"
               type="text"
               @input="clearFieldError('name')"
               placeholder="e.g. 45-Day Dry-Aged Tomahawk (1.2kg)"
-              class="w-full bg-obsidian-950 border rounded px-3 py-2 text-base sm:text-xs text-ivory focus:outline-none"
-              :class="fieldErrors.name ? 'border-rose-500 focus:border-rose-400' : 'border-brass-400/30 focus:border-brass-400'"
+              class="w-full bg-obsidian-950 border px-3 py-2 text-base sm:text-xs text-ivory placeholder:text-ivory/35 focus:outline-none transition-colors"
+              :class="fieldErrors.name ? 'border-rose-500 focus:border-rose-400' : 'border-ivory/20 focus:border-ivory/70'"
             />
             <p v-if="fieldErrors.name" class="mt-1 text-[11px] text-rose-400">{{ fieldErrors.name }}</p>
           </div>
@@ -616,7 +605,7 @@ const markBroken = (id) => {
           <!-- Category & Price -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div :data-error="Boolean(fieldErrors.category_id)">
-              <label class="block text-[10px] font-mono uppercase tracking-wider text-brass-400 mb-1">Category</label>
+              <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">Category</label>
               <LuxSelect
                 v-model="form.category_id"
                 :options="categoryOptions"
@@ -627,73 +616,50 @@ const markBroken = (id) => {
               <p v-if="fieldErrors.category_id" class="mt-1 text-[11px] text-rose-400">{{ fieldErrors.category_id }}</p>
             </div>
             <div :data-error="Boolean(fieldErrors.price)">
-              <label class="block text-[10px] font-mono uppercase tracking-wider text-brass-400 mb-1">Price (PHP)</label>
+              <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">Price (PHP)</label>
               <input
                 v-model="form.price"
                 type="number"
                 step="0.01"
                 min="0"
                 @input="clearFieldError('price')"
-                class="w-full bg-obsidian-950 border rounded px-3 py-2 text-base sm:text-xs text-ivory font-mono focus:outline-none"
-                :class="fieldErrors.price ? 'border-rose-500 focus:border-rose-400' : 'border-brass-400/30 focus:border-brass-400'"
+                class="w-full bg-obsidian-950 border px-3 py-2 text-base sm:text-xs text-ivory font-mono focus:outline-none transition-colors"
+                :class="fieldErrors.price ? 'border-rose-500 focus:border-rose-400' : 'border-ivory/20 focus:border-ivory/70'"
               />
               <p v-if="fieldErrors.price" class="mt-1 text-[11px] text-rose-400">{{ fieldErrors.price }}</p>
             </div>
           </div>
 
           <!-- Linked Inventory Setup (Auto-synced on add & edit) -->
-          <div class="p-3 rounded-lg bg-obsidian-950/55 border border-brass-400/20 space-y-2.5">
-            <div class="text-[10px] font-mono uppercase tracking-wider text-brass-400">
-              Inventory Stock (Auto-Synced)
-            </div>
-            <div class="grid grid-cols-3 gap-2.5">
-              <div :data-error="Boolean(fieldErrors.current_stock)">
-                <label class="block text-[9px] font-mono uppercase text-ivory-muted mb-1">Stock Qty</label>
+          <div v-if="!editingItemId" class="space-y-2.5">
+            <div>
+              <div v-if="!editingItemId" :data-error="Boolean(fieldErrors.current_stock)">
+                <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-ivory/70 mb-1">Opening Quantity</label>
                 <input
                   v-model="form.current_stock"
                   type="number"
                   step="1"
                   min="0"
                   @input="clearFieldError('current_stock')"
-                  class="w-full bg-obsidian-950 border rounded px-2.5 py-2 text-base sm:text-xs text-ivory font-mono focus:outline-none"
-                  :class="fieldErrors.current_stock ? 'border-rose-500 focus:border-rose-400' : 'border-brass-400/30 focus:border-brass-400'"
-                />
-              </div>
-              <div>
-                <label class="block text-[9px] font-mono uppercase text-ivory-muted mb-1">Unit</label>
-                <LuxSelect
-                  v-model="form.unit"
-                  :options="UNIT_OPTIONS"
-                  trigger-class="text-base sm:text-xs"
-                />
-              </div>
-              <div :data-error="Boolean(fieldErrors.minimum_threshold)">
-                <label class="block text-[9px] font-mono uppercase text-ivory-muted mb-1">Alert At</label>
-                <input
-                  v-model="form.minimum_threshold"
-                  type="number"
-                  step="1"
-                  min="0"
-                  @input="clearFieldError('minimum_threshold')"
-                  class="w-full bg-obsidian-950 border rounded px-2.5 py-2 text-base sm:text-xs text-ivory font-mono focus:outline-none"
-                  :class="fieldErrors.minimum_threshold ? 'border-rose-500 focus:border-rose-400' : 'border-brass-400/30 focus:border-brass-400'"
+                  class="w-full bg-obsidian-900 border px-2.5 py-2 text-base sm:text-xs text-ivory font-mono focus:outline-none transition-colors"
+                  :class="fieldErrors.current_stock ? 'border-rose-500 focus:border-rose-400' : 'border-ivory/20 focus:border-ivory/70'"
                 />
               </div>
             </div>
-            <p v-if="fieldErrors.current_stock || fieldErrors.minimum_threshold" class="text-[11px] text-rose-400">
-              {{ fieldErrors.current_stock || fieldErrors.minimum_threshold }}
+            <p v-if="fieldErrors.current_stock" class="text-[11px] text-rose-400">
+              {{ fieldErrors.current_stock }}
             </p>
           </div>
 
           <!-- Description -->
           <div :data-error="Boolean(fieldErrors.description)">
-            <label class="block text-[10px] font-mono uppercase tracking-wider text-brass-400 mb-1">Description</label>
+            <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">Description</label>
             <textarea
               v-model="form.description"
               rows="2"
               @input="clearFieldError('description')"
-              class="w-full bg-obsidian-950 border rounded px-3 py-2 text-base sm:text-xs text-ivory focus:outline-none"
-              :class="fieldErrors.description ? 'border-rose-500 focus:border-rose-400' : 'border-brass-400/30 focus:border-brass-400'"
+              class="w-full bg-obsidian-950 border px-3 py-2 text-base sm:text-xs text-ivory focus:outline-none transition-colors"
+              :class="fieldErrors.description ? 'border-rose-500 focus:border-rose-400' : 'border-ivory/20 focus:border-ivory/70'"
             ></textarea>
             <p v-if="fieldErrors.description" class="mt-1 text-[11px] text-rose-400">{{ fieldErrors.description }}</p>
           </div>
@@ -703,33 +669,33 @@ const markBroken = (id) => {
             <LuxCheckbox v-model="form.is_available" label="Available on public menu" />
           </div>
 
-          <p v-if="modalError" role="alert" :data-error="true" class="p-2.5 rounded bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs">
+          <p v-if="modalError" role="alert" :data-error="true" class="p-3 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs">
             {{ modalError }}
           </p>
 
           <!-- Modal Footer Actions -->
-          <div class="pt-3 border-t border-brass-400/20 flex flex-wrap items-center justify-between gap-3">
+          <div class="pt-4 border-t border-ivory/10 flex flex-wrap items-center justify-between gap-3">
             <div v-if="editingItemId">
               <button
                 @click="openDeleteConfirmModal"
                 type="button"
                 :disabled="isSaving || isDeleting"
-                class="px-3 py-2 rounded border border-rose-500/40 text-rose-300 text-xs hover:bg-rose-500/10 inline-flex items-center gap-1.5"
+                class="px-3.5 py-2 border border-rose-500/40 text-rose-300 font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-rose-500/10 hover:border-rose-400/70 inline-flex items-center gap-1.5 transition-colors"
               >
                 <Trash2 class="w-3.5 h-3.5" />
-                <span>Delete</span>
+                <span>Archive</span>
               </button>
             </div>
             <div v-else></div>
 
-            <div class="flex items-center gap-2">
-              <button @click="closeModal" type="button" :disabled="isSaving || isDeleting" class="px-4 py-2 text-ivory-muted hover:text-ivory">
+            <div class="flex items-center gap-2.5">
+              <button aria-label="Close" @click="closeModal" type="button" :disabled="isSaving || isDeleting" class="px-4 py-2 font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory transition-colors">
                 Cancel
               </button>
               <button
                 type="submit"
                 :disabled="isSaving || isDeleting"
-                class="px-5 py-2 rounded bg-brass-400 text-obsidian-950 font-bold uppercase tracking-wider hover:bg-brass-300 inline-flex items-center gap-1.5 disabled:opacity-50"
+                class="px-5 py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-50 transition-all"
               >
                 <Loader2 v-if="isSaving" class="w-3.5 h-3.5 animate-spin" />
                 <span>{{ isSaving ? 'Saving...' : editingItemId ? 'Save Changes' : 'Add Item' }}</span>
@@ -742,26 +708,26 @@ const markBroken = (id) => {
 
     <!-- Type-to-Confirm Dish Deletion Pop-Up -->
     <div
-      v-if="isDeleteModalOpen && deletingItemTarget"
+      v-if="isDeleteModalOpen && deletingItemTarget" role="dialog" aria-modal="true" aria-label="Archive menu item"
       class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-obsidian-950/90"
       @click.self="closeDeleteModal"
     >
-      <div class="w-full max-w-md bg-espresso-900 border border-rose-500/45 rounded-xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
-        <div class="h-1 w-full bg-gradient-to-r from-rose-500/20 via-rose-500 to-rose-500/20 flex-shrink-0"></div>
+      <div class="w-full max-w-md bg-obsidian-900 border border-rose-500/45 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-rose-500/75 to-transparent flex-shrink-0"></div>
 
-        <div class="px-6 py-4 border-b border-brass-400/20 flex items-center justify-between flex-shrink-0">
+        <div class="px-6 py-4 border-b border-ivory/10 flex items-center justify-between flex-shrink-0">
           <div class="flex items-center gap-2.5 text-rose-300">
             <AlertTriangle class="w-4 h-4 flex-shrink-0" />
-            <h3 class="font-cinzel text-sm font-bold tracking-widest uppercase">Confirm Deletion</h3>
+            <h3 class="font-bacasime text-lg tracking-[0.14em] uppercase">Confirm Archival</h3>
           </div>
-          <button type="button" @click="closeDeleteModal" class="text-ivory-muted hover:text-ivory p-1">
+          <button aria-label="Close" type="button" @click="closeDeleteModal" class="text-ivory/55 hover:text-ivory p-1 transition-colors">
             <X class="w-4 h-4" />
           </button>
         </div>
 
         <form @submit.prevent="handleDeleteDish" class="p-6 space-y-4 text-xs overflow-y-auto">
-          <p class="text-ivory-muted leading-relaxed">
-            To permanently remove <span class="text-ivory font-semibold">{{ deletingItemTarget.name }}</span> from the menu, type <span class="font-mono text-rose-300 font-semibold">confirm</span> below:
+          <p class="text-ivory/65 leading-relaxed">
+            To archive <span class="text-ivory font-semibold">{{ deletingItemTarget.name }}</span> while retaining its inventory and history, type <span class="font-mono text-rose-300 font-semibold">confirm</span> below:
           </p>
 
           <div>
@@ -771,35 +737,35 @@ const markBroken = (id) => {
               autocomplete="off"
               @input="deleteModalError = ''"
               placeholder="confirm"
-              class="w-full bg-obsidian-950 border rounded-lg px-3 py-2 text-base sm:text-xs font-mono text-ivory focus:outline-none"
+              class="w-full bg-obsidian-950 border px-3 py-2 text-base sm:text-xs font-mono text-ivory placeholder:text-ivory/35 focus:outline-none transition-colors"
               :class="deleteConfirmName && !deleteNameMatches
                 ? 'border-rose-500/60 focus:border-rose-400'
                 : deleteNameMatches
                   ? 'border-emerald-500/70 focus:border-emerald-400'
-                  : 'border-brass-400/30 focus:border-brass-400'"
+                  : 'border-ivory/20 focus:border-ivory/70'"
             />
           </div>
 
-          <p v-if="deleteModalError" role="alert" class="p-2.5 rounded bg-rose-950/60 border border-rose-500/50 text-rose-200 text-xs">
+          <p v-if="deleteModalError" role="alert" class="p-3 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs">
             {{ deleteModalError }}
           </p>
 
-          <div class="pt-2 border-t border-brass-400/20 flex items-center justify-end gap-2">
-            <button
+          <div class="pt-3 border-t border-ivory/10 flex items-center justify-end gap-2.5">
+            <button aria-label="Close"
               type="button"
               @click="closeDeleteModal"
               :disabled="isDeleting"
-              class="px-4 py-2 text-xs text-ivory-muted hover:text-ivory disabled:opacity-50"
+              class="px-4 py-2 font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory disabled:opacity-50 transition-colors"
             >
               Cancel
             </button>
             <button
               type="submit"
               :disabled="!deleteNameMatches || isDeleting"
-              class="px-4 py-2 rounded bg-rose-600 text-white text-xs font-bold uppercase tracking-wider hover:bg-rose-500 inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed"
+              class="px-4 py-2.5 bg-rose-600 text-ivory font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-rose-500 inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
             >
               <Loader2 v-if="isDeleting" class="w-3.5 h-3.5 animate-spin" />
-              <span>{{ isDeleting ? 'Deleting...' : 'Delete Dish' }}</span>
+              <span>{{ isDeleting ? 'Archiving...' : 'Archive Dish' }}</span>
             </button>
           </div>
         </form>

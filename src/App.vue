@@ -1,14 +1,14 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Navbar from './components/layout/Navbar.vue'
 import Footer from './components/layout/Footer.vue'
 import AuthModal from './components/auth/AuthModal.vue'
 import AccountSettingsModal from './components/auth/AccountSettingsModal.vue'
-import MyReservationsModal from './components/reservation/MyReservationsModal.vue'
 import ReceiptModal from './components/ui/ReceiptModal.vue'
 import BackToTopButton from './components/ui/BackToTopButton.vue'
 import { useAuth } from './composables/useAuth'
+import api from './composables/useApi'
 import { usePublicData } from './composables/usePublicData'
 
 const route = useRoute()
@@ -20,12 +20,25 @@ const isAdminArea = computed(() => Boolean(route.meta.isAdminArea))
 
 const isAuthOpen = ref(false)
 const isSettingsOpen = ref(false)
-const isMyBookingsOpen = ref(false)
 const isReceiptOpen = ref(false)
 const activeReceipt = ref(null)
 const pendingReserveTarget = ref(null)
 
+let publicRefreshTimer
+const handleSignedOut = () => {
+  isAuthOpen.value = false
+  isSettingsOpen.value = false
+  isReceiptOpen.value = false
+  activeReceipt.value = null
+  pendingReserveTarget.value = null
+  router.replace('/').then(() => window.scrollTo({ top: 0, behavior: 'instant' }))
+}
+const refreshPublicData = () => { if (!isAdminArea.value && document.visibilityState === 'visible') loadBootstrap(true).catch(() => {}) }
+onUnmounted(() => { clearInterval(publicRefreshTimer); window.removeEventListener('focus', refreshPublicData); window.removeEventListener('roderick-signed-out', handleSignedOut) })
 onMounted(() => {
+  publicRefreshTimer = setInterval(refreshPublicData, 60000)
+  window.addEventListener('focus', refreshPublicData)
+  window.addEventListener('roderick-signed-out', handleSignedOut)
   if (!isAdminArea.value) {
     loadBootstrap().catch(() => {})
     fetchMe()
@@ -65,11 +78,11 @@ const handleBookingConfirmed = (newBooking) => {
 }
 
 const handleOpenMyBookings = () => {
-  isMyBookingsOpen.value = true
+  router.push('/my-bookings')
 }
 
-const handleViewReceipt = (booking) => {
-  activeReceipt.value = booking
+const handleViewReceipt = async (booking) => {
+  activeReceipt.value = (await api.get(`/reservations/${booking.reservation_code}`)).data.data
   isReceiptOpen.value = true
 }
 </script>
@@ -80,7 +93,6 @@ const handleViewReceipt = (booking) => {
       v-if="!isAdminArea"
       @open-reserve="handleOpenReserve()"
       @open-auth="handleOpenAuth"
-      @open-my-bookings="isMyBookingsOpen = true"
       @open-settings="isSettingsOpen = true"
     />
 
@@ -89,6 +101,7 @@ const handleViewReceipt = (booking) => {
         @open-reserve="handleOpenReserve"
         @open-auth="handleOpenAuth"
         @view-bookings="handleOpenMyBookings"
+        @view-receipt="handleViewReceipt"
         @confirmed="handleBookingConfirmed"
       />
     </main>
@@ -108,12 +121,6 @@ const handleViewReceipt = (booking) => {
     <AccountSettingsModal
       :is-open="isSettingsOpen"
       @close="isSettingsOpen = false"
-    />
-
-    <MyReservationsModal
-      :is-open="isMyBookingsOpen"
-      @close="isMyBookingsOpen = false"
-      @view-receipt="handleViewReceipt"
     />
 
     <ReceiptModal

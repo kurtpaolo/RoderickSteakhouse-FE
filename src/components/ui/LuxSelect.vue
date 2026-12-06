@@ -2,7 +2,9 @@
 import { ref, computed, watch, nextTick, onBeforeUnmount } from 'vue'
 import { ChevronDown, Check } from 'lucide-vue-next'
 
+const selectId = `lux-select-${crypto.randomUUID()}`
 const props = defineProps({
+  ariaLabel: { type: String, default: '' },
   modelValue: {
     type: [String, Number, null],
     default: null,
@@ -139,6 +141,12 @@ const moveHighlight = (step) => {
 
 const handleKeydown = (e) => {
   if (props.disabled) return
+  if (isOpen.value && (e.key === 'Home' || e.key === 'End')) {
+    e.preventDefault()
+    const enabled = props.options.map((o, i) => o.disabled ? -1 : i).filter(i => i >= 0)
+    highlightedIndex.value = e.key === 'Home' ? enabled[0] ?? -1 : enabled.at(-1) ?? -1
+    return
+  }
   if (e.key === 'Escape') {
     if (isOpen.value) {
       e.preventDefault()
@@ -197,26 +205,30 @@ onBeforeUnmount(() => {
       ref="triggerRef"
       type="button"
       role="combobox"
+      :aria-label="ariaLabel || displayLabel"
+      aria-haspopup="listbox"
+      :aria-controls="selectId"
+      :aria-activedescendant="isOpen && highlightedIndex >= 0 ? `${selectId}-${highlightedIndex}` : undefined"
       :aria-expanded="isOpen"
       :disabled="disabled"
       @click="toggleMenu"
       @keydown="handleKeydown"
-      class="w-full flex items-center justify-between gap-2 bg-obsidian-950 border rounded-lg px-3 py-2 text-left transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+      class="w-full flex items-center justify-between gap-2 bg-obsidian-950 border px-3 py-2 text-left transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
       :class="[
         mono ? 'font-mono' : '',
         error
           ? 'border-rose-500 focus:border-rose-400'
           : isOpen
-            ? 'border-brass-400 ring-1 ring-brass-400/25'
-            : 'border-brass-400/30 hover:border-brass-400/55 focus:border-brass-400',
+            ? 'border-ivory/75'
+            : 'border-ivory/20 hover:border-ivory/45 focus:border-ivory/70',
         triggerClass,
       ]"
     >
-      <span class="truncate" :class="selectedOption ? 'text-ivory' : 'text-ivory-muted/70'">
+      <span class="truncate" :class="selectedOption ? 'text-ivory' : 'text-ivory/45'">
         {{ displayLabel }}
       </span>
       <ChevronDown
-        class="w-4 h-4 text-brass-400 flex-shrink-0 transition-transform duration-150"
+        class="w-4 h-4 text-ivory/55 flex-shrink-0 transition-transform duration-150"
         :class="{ 'rotate-180 text-brass-300': isOpen }"
       />
     </button>
@@ -226,17 +238,19 @@ onBeforeUnmount(() => {
         v-if="isOpen"
         ref="menuRef"
         :style="menuStyle"
+        :id="selectId"
         role="listbox"
-        class="z-[90] max-h-60 overflow-y-auto rounded-lg bg-obsidian-950 border border-brass-400/45 shadow-2xl py-1"
+        class="z-[90] max-h-60 overflow-y-auto bg-obsidian-950 border border-ivory/25 shadow-2xl py-1"
         :class="mono ? 'font-mono' : ''"
       >
-        <div v-if="options.length === 0" class="px-3 py-2 text-xs text-ivory-muted/70 italic">
+        <div v-if="options.length === 0" class="px-3 py-2 text-xs text-ivory/50 italic">
           {{ emptyText }}
         </div>
         <button
           v-for="(opt, idx) in options"
           :key="opt.value"
           type="button"
+          :id="`${selectId}-${idx}`"
           role="option"
           :aria-selected="isSelected(opt.value)"
           :disabled="opt.disabled"
@@ -244,13 +258,13 @@ onBeforeUnmount(() => {
           @click="selectOption(opt)"
           class="w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
           :class="isSelected(opt.value)
-            ? 'bg-brass-400/15 text-brass-300 font-semibold'
+            ? 'bg-ivory/10 text-brass-300 font-semibold'
             : highlightedIndex === idx && !opt.disabled
-              ? 'bg-brass-400/10 text-ivory'
-              : 'text-ivory/85 hover:bg-brass-400/10'"
+              ? 'bg-ivory/5 text-ivory'
+              : 'text-ivory/80 hover:bg-ivory/5'"
         >
           <span class="truncate">{{ opt.label }}</span>
-          <Check v-if="isSelected(opt.value)" class="w-3.5 h-3.5 text-brass-400 flex-shrink-0" />
+          <Check v-if="isSelected(opt.value)" class="w-3.5 h-3.5 text-brass-300 flex-shrink-0" />
         </button>
       </div>
     </Teleport>

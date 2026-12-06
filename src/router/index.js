@@ -5,6 +5,7 @@ import AboutView from '../views/AboutView.vue'
 import LocationView from '../views/LocationView.vue'
 import MenuView from '../views/MenuView.vue'
 import ReserveView from '../views/ReserveView.vue'
+import MyBookingsView from '../views/MyBookingsView.vue'
 import AdminLoginView from '../views/admin/AdminLoginView.vue'
 import AdminBookingsView from '../views/admin/AdminBookingsView.vue'
 import AdminMenuView from '../views/admin/AdminMenuView.vue'
@@ -36,6 +37,11 @@ const routes = [
     path: '/reserve',
     name: 'reserve',
     component: ReserveView,
+  },
+  {
+    path: '/my-bookings',
+    name: 'my-bookings',
+    component: MyBookingsView,
   },
   {
     path: '/admin/login',
@@ -88,13 +94,13 @@ router.beforeEach(async (to) => {
     return true
   }
 
-  const { isAuthenticated, isStaffOrAdmin, fetchMe, logout } = useAuth()
+  const { isAuthenticated, isStaffOrAdmin, role, fetchMe, logout } = useAuth()
 
   // Auto-logout any active customer session immediately when entering admin routes
   if (isAuthenticated.value && !isStaffOrAdmin.value) {
     await logout()
     if (to.path === '/admin/login' || to.meta.requiresAdmin) {
-      return { path: '/admin/login', query: { notice: 'customer_logged_out' } }
+      return { path: '/' }
     }
   }
 
@@ -106,6 +112,8 @@ router.beforeEach(async (to) => {
       await fetchMe()
     }
   }
+
+  if (role.value === 'staff' && to.path === '/admin/bookings') return '/admin/inventory'
 
   if (to.meta.requiresAdmin && (!isAuthenticated.value || !isStaffOrAdmin.value)) {
     return { path: '/admin/login' }

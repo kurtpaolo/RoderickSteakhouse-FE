@@ -37,7 +37,7 @@ onBeforeUnmount(() => {
       @click="scrollToTop"
       aria-label="Back to top"
       title="Back to top"
-      class="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-30 w-10 h-10 rounded-lg bg-obsidian-950/95 border border-brass-400/50 text-brass-400 hover:bg-brass-400 hover:text-obsidian-950 hover:border-brass-400 shadow-xl flex items-center justify-center transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-brass-300"
+      class="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-30 w-10 h-10 bg-obsidian-950/95 border border-ivory/25 text-ivory/80 hover:bg-ivory/90 hover:text-obsidian-950 hover:border-ivory/90 shadow-xl flex items-center justify-center transition-colors focus:outline-none focus-visible:border-brass-300"
     >
       <ArrowUp class="w-4 h-4" />
     </button>
