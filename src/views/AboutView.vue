@@ -168,109 +168,167 @@ const goToMenu = () => {
       </div>
     </section>
 
-    <section class="pt-16 pb-12 px-4 sm:px-6 lg:px-8 max-w-5xl mx-auto">
-      <div class="grid grid-cols-1 md:grid-cols-12 gap-12 items-center">
-        <!-- Founder Portrait -->
-        <div class="md:col-span-5 flex justify-center">
-          <div class="p-2 bg-espresso border border-brass-400/40 shadow-2xl max-w-sm w-full">
-            <div class="overflow-hidden border border-brass-400/20 bg-obsidian-950">
-              <img 
-                src="/rod.webp" 
-                alt="Roderick Roxas Orfella Jr." 
-                class="w-full h-auto object-cover object-top filter brightness-95 contrast-105"
+    <!-- Editorial Stories: Rooted & Grown, Yes Chef, Expecting Perfection, Fine Dining -->
+    <section class="bg-obsidian-950 text-ivory py-20 sm:py-24 md:py-28 px-5 sm:px-10 lg:px-14">
+      <div class="max-w-6xl mx-auto space-y-24 sm:space-y-32">
+        <!-- 01 · Rooted & Grown (Text Left, Photo Right) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-14 items-center">
+          <div class="md:col-span-5 space-y-5">
+            <h2 class="font-italianno text-6xl sm:text-7xl lg:text-[5.25rem] text-ivory leading-[0.84]">
+              <span class="block">Rooted &amp;</span>
+              <span class="block pl-28 sm:pl-44 lg:pl-52">Grown</span>
+            </h2>
+            <p class="font-alegreya text-lg sm:text-xl lg:text-[1.28rem] text-ivory/85 leading-[1.68]">
+              Every plate carries the work of the farmers who tend our land. By championing local agriculture and seasonal harvests from Laguna and neighboring provinces, we honor their craft, protect agricultural livelihoods, and let honest, farm-fresh ingredients stand beside our finest cuts.
+            </p>
+          </div>
+
+          <div class="md:col-span-7">
+            <div class="aspect-[16/10] overflow-hidden bg-obsidian-900 border border-ivory/10 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+              <img
+                src="/rooted-grown.jpg"
+                alt="Local farmers and rice terraces supporting Philippine agriculture"
+                class="w-full h-full object-cover object-center hover:scale-[1.02] transition-transform duration-700"
                 loading="lazy"
               />
-            </div>
-            <div class="pt-4 pb-2 text-center">
-              <h3 class="font-cinzel text-sm font-bold tracking-widest text-ivory uppercase">
-                Roderick Roxas Orfella Jr.
-              </h3>
-              <p class="text-[10px] uppercase tracking-widest text-brass-400 font-sans mt-0.5">
-                Founder
-              </p>
             </div>
           </div>
         </div>
 
-        <!-- Founder Narrative -->
-        <div class="md:col-span-7 space-y-6">
-          <div class="inline-block px-3 py-1 border border-brass-400/30 text-brass-400 text-[10px] uppercase tracking-[0.25em]">
-            The Goat's Vision
+        <!-- 02 · Yes, Chef! (Photo Left, Text Right) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-14 items-center">
+          <div class="md:col-span-7 order-2 md:order-1">
+            <div class="aspect-[16/10] overflow-hidden bg-obsidian-900 border border-ivory/10 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+              <img
+                src="/yes-chef.jpg"
+                alt="Roderick Steakhouse kitchen brigade working in unison"
+                class="w-full h-full object-cover object-center hover:scale-[1.02] transition-transform duration-700"
+                loading="lazy"
+              />
+            </div>
           </div>
 
-          <h2 class="font-cinzel text-2xl sm:text-3xl font-bold tracking-wider text-ivory uppercase leading-tight">
-            Peace, Love, & Plants
-          </h2>
+          <div class="md:col-span-5 order-1 md:order-2 space-y-5">
+            <h2 class="font-italianno text-6xl sm:text-7xl lg:text-[5.25rem] text-ivory leading-[0.86]">
+              Yes, Chef!
+            </h2>
+            <p class="font-alegreya text-lg sm:text-xl lg:text-[1.28rem] text-ivory/85 leading-[1.68]">
+              An unforgettable evening takes more than fire and prime cuts — it takes a brigade moving in quiet unison. From the grillmasters watching the embers to the sommeliers and hosts guiding every course, our team brings discipline, pride, and genuine warmth to every table.
+            </p>
+          </div>
+        </div>
 
-          <p class="text-sm sm:text-base text-ivory-muted font-serif leading-relaxed">
-            Founded by <strong>Roderick Roxas Orfella Jr.</strong>, the greatest basketball, baseball, football, tennis, pickleball, table tennis, volleyball, pool, swimmer, surfer, and gay of all time.
-          </p>
+        <!-- 03 · Expecting Perfection (Text Left, Monochrome Portrait Right) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-14 items-center">
+          <div class="md:col-span-6 space-y-5">
+            <h2 class="font-italianno text-6xl sm:text-7xl lg:text-[5.25rem] text-ivory leading-[0.86]">
+              Expecting Perfection
+            </h2>
+            <p class="font-alegreya text-lg sm:text-xl lg:text-[1.28rem] text-ivory/85 leading-[1.68] max-w-xl">
+              Perfection is never an accident — it is a daily standard we hold ourselves to before a single plate leaves the pass. From exact aging temperatures and oak-fire timing to the final garnish poured tableside, Roderick Steakhouse strives not just to meet your expectations, but to quietly surpass them with every course.
+            </p>
+          </div>
 
-          <p class="text-sm sm:text-base text-ivory-muted font-serif leading-relaxed">
-            I just wanted to make a good steak, I don't actually know how I got here. Follow my steps? Sure bro, I can't guide you though. Even I don't know what the fuck I did.
-          </p>
+          <div class="md:col-span-6">
+            <div class="max-w-md md:ml-auto aspect-[4/4.8] overflow-hidden bg-obsidian-900 border border-ivory/10 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+              <img
+                src="/expecting-perfection.jpg"
+                alt="Chef finishing a dish tableside with exactness"
+                class="w-full h-full object-cover object-center hover:scale-[1.02] transition-transform duration-700"
+                loading="lazy"
+              />
+            </div>
+          </div>
+        </div>
 
-          <!-- Quote Box -->
-          <div class="p-5 bg-espresso/60 border-l-2 border-brass-400 italic text-ivory/90 font-serif text-sm sm:text-base leading-relaxed">
-            "Once you go black, you never go back."
-            <span class="block not-italic text-xs text-brass-400 font-sans tracking-widest mt-2 uppercase">
-              — Roderick Roxas Orfella Jr.
-            </span>
+        <!-- 04 · Fine Dining Steakhouse (Photo Left, Stacked Script Title Right) -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-14 items-center">
+          <div class="md:col-span-7 order-2 md:order-1">
+            <div class="aspect-[4/3] overflow-hidden bg-obsidian-900 border border-ivory/10 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+              <img
+                src="/fine-dining.jpg"
+                alt="Sliced steak plated in jus on ceramic dish"
+                class="w-full h-full object-cover object-center hover:scale-[1.02] transition-transform duration-700"
+                loading="lazy"
+              />
+            </div>
+          </div>
+
+          <div class="md:col-span-5 order-1 md:order-2 flex justify-center">
+            <h2 class="font-italianno text-6xl sm:text-7xl lg:text-[5.5rem] text-ivory leading-[1.02] text-center">
+              <span class="block">Fine Dining</span>
+              <span class="block">Steakhouse</span>
+            </h2>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- Pillars of Excellence (Himalayan Aging, Sourcing, Cellar) -->
-    <section class="py-16 px-4 sm:px-6 lg:px-8 bg-espresso-950 border-y border-brass-400/15">
-      <div class="max-w-6xl mx-auto">
-        <div class="text-center mb-14">
-          <span class="text-xs uppercase tracking-[0.3em] text-brass-400 font-sans">
-            The Three Tenets
-          </span>
-          <h2 class="font-cinzel text-2xl sm:text-4xl font-bold tracking-wider text-ivory uppercase mt-2">
-            The Roderick Standard
-          </h2>
-          <div class="w-16 h-[1px] bg-brass-400 mx-auto mt-4"></div>
-        </div>
+    <!-- Held to the Highest Standard (Condensed Summary) -->
+    <section class="pt-4 pb-10 sm:pb-14 px-5 sm:px-10 lg:px-14 bg-obsidian-950">
+      <div class="max-w-4xl mx-auto text-center space-y-5">
+        <h2 class="font-italianno text-5xl sm:text-6xl lg:text-[4.5rem] text-ivory leading-[1.05]">
+          Held to the Highest Standard
+        </h2>
+        <p class="font-alegreya text-lg sm:text-xl lg:text-[1.28rem] text-ivory/85 leading-[1.72]">
+          At Roderick Steakhouse, every cut follows a quiet discipline from vault to table: aged for 28 to 45 days inside our pink Himalayan salt chambers to concentrate deep, buttery umami, seared at 1,800°F over seasoned white oak and finished on heated ceramic plates with bubbling clarified European butter, and paired alongside our sommelier’s selection of over 250 vintages from Bordeaux, Napa Valley, Tuscany, and Rioja—turning time, fire, and cellar craft into a single unforgettable dining experience.
+        </p>
+      </div>
+    </section>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-          <!-- Pillar 1 -->
-          <div class="p-8 bg-obsidian-950 border border-brass-400/20 hover:border-brass-400/50 transition-colors">
-            <div class="w-10 h-10 border border-brass-400/40 rounded flex items-center justify-center text-brass-400 font-cinzel text-lg mb-5">
-              01
-            </div>
-            <h3 class="font-cinzel text-lg font-bold tracking-wider text-ivory uppercase mb-3">
-              Himalayan Salt Dry-Aging
-            </h3>
-            <p class="text-xs sm:text-sm text-ivory-muted font-serif leading-relaxed">
-              Our on-site aging vaults are lined with translucent pink Himalayan salt blocks. Over 28 to 45 days, natural enzymes break down tough fibers while moisture evaporates, concentrating rich, buttery umami and producing an incomparable roasted nutty flavor.
-            </p>
+    <!-- Staggered Split-Horizon Gallery (sub-section1..4 + Bon Appetite) -->
+    <section class="relative bg-white text-[#141414] pb-16 sm:pb-24 px-5 sm:px-10 lg:px-14">
+      <!-- Top Dark Horizon Band Behind Upper Staggered Cards -->
+      <div
+        aria-hidden="true"
+        class="absolute top-0 left-0 right-0 h-[165px] sm:h-[230px] md:h-[280px] bg-obsidian-950"
+      ></div>
+
+      <div class="relative z-10 max-w-[1440px] mx-auto">
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-5 lg:gap-6 items-start">
+          <!-- sub-section1: Step 3 Height -->
+          <div class="mt-10 sm:mt-16 md:mt-[145px] aspect-[9/14] overflow-hidden bg-obsidian-900 shadow-[0_20px_50px_rgba(0,0,0,0.18)]">
+            <img
+              src="/sub-section1.jpg"
+              alt="Chef plating courses under kitchen pass lamps"
+              class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+              loading="lazy"
+            />
           </div>
 
-          <!-- Pillar 2 -->
-          <div class="p-8 bg-obsidian-950 border border-brass-400/20 hover:border-brass-400/50 transition-colors">
-            <div class="w-10 h-10 border border-brass-400/40 rounded flex items-center justify-center text-brass-400 font-cinzel text-lg mb-5">
-              02
-            </div>
-            <h3 class="font-cinzel text-lg font-bold tracking-wider text-ivory uppercase mb-3">
-              1,800°F White Oak Broiling
-            </h3>
-            <p class="text-xs sm:text-sm text-ivory-muted font-serif leading-relaxed">
-              To instantly seal in the rich juices, cuts enter our specialized high-heat broilers fueled by seasoned white oak. Plated on heated ceramic dishes with bubbling clarified European butter, each steak arrives at your table sizzling and aromatic.
-            </p>
+          <!-- sub-section2: Highest Card -->
+          <div class="mt-0 aspect-[9/14] overflow-hidden bg-obsidian-900 shadow-[0_20px_50px_rgba(0,0,0,0.18)]">
+            <img
+              src="/sub-section2.jpg"
+              alt="Bartender expressing citrus peel over cocktail"
+              class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+              loading="lazy"
+            />
           </div>
 
-          <!-- Pillar 3 -->
-          <div class="p-8 bg-obsidian-950 border border-brass-400/20 hover:border-brass-400/50 transition-colors">
-            <div class="w-10 h-10 border border-brass-400/40 rounded flex items-center justify-center text-brass-400 font-cinzel text-lg mb-5">
-              03
+          <!-- sub-section3: Lowest Card -->
+          <div class="mt-12 sm:mt-20 md:mt-[205px] aspect-[9/14] overflow-hidden bg-obsidian-900 shadow-[0_20px_50px_rgba(0,0,0,0.18)]">
+            <img
+              src="/sub-section3.jpg"
+              alt="Artisanal dessert plated with caramelized citrus"
+              class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+              loading="lazy"
+            />
+          </div>
+
+          <!-- sub-section4: Second Highest Card + Bon Appetite Below -->
+          <div class="mt-4 sm:mt-8 md:mt-[80px] flex flex-col">
+            <div class="aspect-[9/14] overflow-hidden bg-obsidian-900 shadow-[0_20px_50px_rgba(0,0,0,0.18)]">
+              <img
+                src="/sub-section4.jpg"
+                alt="Chef searing over open flame"
+                class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+                loading="lazy"
+              />
             </div>
-            <h3 class="font-cinzel text-lg font-bold tracking-wider text-ivory uppercase mb-3">
-              Curated Grand Cellar
-            </h3>
-            <p class="text-xs sm:text-sm text-ivory-muted font-serif leading-relaxed">
-              Our underground wine vault houses over 250 vintage selections from Bordeaux, Napa Valley, Tuscany, and Rioja. Our certified sommelier works closely with our grillmasters to ensure every pour perfectly complements your chosen cut.
+
+            <p class="mt-8 sm:mt-12 font-italianno text-5xl sm:text-6xl lg:text-[4.75rem] text-[#B87D3B] leading-none text-right self-end whitespace-nowrap">
+              Bon Appetite
             </p>
           </div>
         </div>
@@ -278,26 +336,28 @@ const goToMenu = () => {
     </section>
 
     <!-- Bottom Call to Action -->
-    <section class="py-20 px-4 text-center">
-      <div class="max-w-2xl mx-auto space-y-6">
-        <h2 class="font-cinzel text-2xl sm:text-3xl font-bold tracking-widest text-ivory uppercase">
+    <section class="py-16 sm:py-20 px-5 sm:px-10 text-center bg-obsidian-950">
+      <div class="max-w-3xl mx-auto space-y-4">
+        <h2 class="font-cinzel text-3xl sm:text-4xl text-white tracking-wider leading-tight">
           Experience Roderick
         </h2>
-        <p class="text-xs sm:text-sm text-ivory-muted font-serif">
+        <p class="font-alegreya text-base sm:text-lg text-white/90">
           Join us for an evening of unmatched culinary indulgence in our private dining rooms or main hall.
         </p>
-        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 pt-2">
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-6 pt-5">
           <button
+            type="button"
             @click="emit('open-reserve')"
-            class="w-full sm:w-auto px-8 py-3.5 bg-brass-400 text-obsidian-950 font-cinzel text-xs font-bold tracking-[0.25em] uppercase hover:bg-brass-300 transition-all shadow-lg"
+            class="w-full sm:w-auto min-w-[175px] px-8 py-2.5 bg-white text-[#141414] border border-white font-alegreya text-base hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
           >
-            RESERVE A TABLE
+            Reserve a Table
           </button>
           <button
+            type="button"
             @click="goToMenu"
-            class="w-full sm:w-auto px-8 py-3.5 border border-ivory/30 text-ivory font-cinzel text-xs font-bold tracking-[0.25em] uppercase hover:border-brass-400 hover:text-brass-400 transition-all"
+            class="w-full sm:w-auto min-w-[175px] px-8 py-2.5 bg-transparent text-white border border-white/85 font-alegreya text-base hover:border-brass-300 hover:text-brass-300 active:scale-[0.98] transition-all"
           >
-            EXPLORE THE MENU
+            Explore Menu
           </button>
         </div>
       </div>

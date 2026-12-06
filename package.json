@@ -9,6 +9,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@solar-icons/vue": "^2.8.0",
     "axios": "^1.21.1",
     "lucide-vue-next": "^1.0.0",
     "pinia": "^4.1.0",

@@ -1,206 +1,159 @@
 <script setup>
-// Location, hours, and policies view
+// Location, hours, and contact view
 
-import { MapPin, Clock, Phone, Mail, Car, Shield, CalendarCheck } from 'lucide-vue-next'
+import { ClockCircleIcon } from '@solar-icons/vue/bold/clock-circle'
+import { MapPointWaveIcon } from '@solar-icons/vue/bold/map-point-wave'
+import { PhoneIcon } from '@solar-icons/vue/bold/phone'
+import { LetterIcon } from '@solar-icons/vue/bold/letter'
 
 const emit = defineEmits(['open-reserve'])
 </script>
 
 <template>
   <div class="min-h-screen bg-obsidian-950 text-ivory">
-    <section class="pt-6 pb-12 px-4 sm:px-6 lg:px-8 max-w-6xl mx-auto">
-      <div class="mb-8 flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-brass-400/15">
-        <h1 class="font-cinzel text-base sm:text-lg tracking-[0.18em] text-ivory uppercase">
-          Location &amp; Hours
-        </h1>
-        <span class="text-[11px] font-mono text-ivory-muted">
-          Know where to find us, the best there is.
-        </span>
-      </div>
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
-        
-        <!-- Card 1: Dining Hours -->
-        <div class="p-8 bg-espresso border border-brass-400/30 shadow-xl flex flex-col justify-between">
-          <div>
-            <div class="w-10 h-10 border border-brass-400/50 rounded flex items-center justify-center text-brass-400 mb-6">
-              <Clock class="w-5 h-5" />
+    <!-- Hero Banner: contact-hero.png + Bright Red Script Contacts -->
+    <section class="relative w-full h-[260px] sm:h-[340px] md:h-[400px] lg:h-[440px] overflow-hidden bg-obsidian-950 flex items-center justify-center">
+      <img
+        src="/contact-hero.png"
+        alt="Roderick Steakhouse culinary brigade"
+        class="absolute inset-0 w-full h-full object-cover object-center"
+      />
+      <div class="absolute inset-0 bg-obsidian-950/20 pointer-events-none"></div>
+
+      <h1 class="relative z-10 font-italianno text-6xl sm:text-7xl md:text-8xl lg:text-[7.25rem] text-[#FF0000] leading-none select-none drop-shadow-[0_2px_10px_rgba(0,0,0,0.28)]">
+        Contacts
+      </h1>
+    </section>
+
+    <!-- Get in Touch Split Section -->
+    <section class="py-14 sm:py-16 md:py-20 px-5 sm:px-10 lg:px-14 bg-obsidian-950">
+      <div class="max-w-[1440px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-10 items-start">
+        <!-- Left Column: Stack Sans Headline + Subtext + Contact Details Grid -->
+        <div class="lg:col-span-6">
+          <h2 class="font-stack font-semibold text-4xl sm:text-5xl lg:text-[3.4rem] text-white tracking-tight leading-none">
+            Get in Touch
+          </h2>
+
+          <p class="mt-5 font-alegreya text-base sm:text-lg lg:text-[1.22rem] text-ivory/90 leading-[1.68] max-w-xl">
+            An unforgettable evening takes more than fire and prime cuts — it takes a brigade moving in quiet unison. From the grillmasters watching the embers to the sommeliers and hosts guiding every course, our team brings discipline, pride, and genuine warmth to every table.
+          </p>
+
+          <!-- 2x2 Contact & Service Grid -->
+          <div class="mt-10 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-7 max-w-xl font-alegreya">
+            <!-- Address -->
+            <div class="flex items-start gap-3.5">
+              <MapPointWaveIcon size="24" class="text-white flex-shrink-0 mt-0.5" />
+              <p class="text-sm sm:text-[15px] text-ivory/90 leading-snug pt-0.5">
+                Barangay Zapote, Biñan, Laguna, Philippines
+              </p>
             </div>
-            <h2 class="font-cinzel text-lg font-bold tracking-widest text-ivory uppercase mb-4">
-              Dining Hours
-            </h2>
-            
-            <div class="space-y-4 text-xs sm:text-sm font-serif">
-              <div>
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Lunch Seating
-                </p>
-                <p class="text-ivory mt-1">Wednesday – Sunday</p>
-                <p class="text-ivory-muted text-xs">11:30 AM – 2:30 PM (Last seating 1:45 PM)</p>
-              </div>
 
-              <div class="pt-2 border-t border-brass-400/10">
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Dinner Seating
-                </p>
-                <p class="text-ivory mt-1">Monday – Sunday (Daily)</p>
-                <p class="text-ivory-muted text-xs">5:30 PM – 11:00 PM (Last seating 9:45 PM)</p>
-              </div>
+            <!-- Email -->
+            <div class="flex items-start gap-3.5">
+              <LetterIcon size="24" class="text-white flex-shrink-0 mt-0.5" />
+              <a
+                href="mailto:concierge@rodericksteakhouse.ph"
+                class="text-sm sm:text-[15px] text-ivory/90 hover:text-brass-300 transition-colors leading-snug pt-0.5 break-all"
+              >
+                concierge@rodericksteakhouse.ph
+              </a>
+            </div>
 
-              <div class="pt-2 border-t border-brass-400/10">
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Wine & Cellar Lounge
-                </p>
-                <p class="text-ivory mt-1">Friday & Saturday Nights</p>
-                <p class="text-ivory-muted text-xs">Open until 1:00 AM</p>
+            <!-- Phones -->
+            <div class="flex items-start gap-3.5">
+              <PhoneIcon size="24" class="text-white flex-shrink-0 mt-0.5" />
+              <div class="text-sm sm:text-[15px] text-ivory/85 space-y-1 leading-snug">
+                <p><strong class="font-semibold text-white">Reservations</strong> +63 (2) 8888-7832</p>
+                <p><strong class="font-semibold text-white">Concierge</strong> +63 917 800 RODERICK</p>
               </div>
             </div>
-          </div>
 
-          <div class="mt-8 pt-4 border-t border-brass-400/20">
-            <button
-              @click="emit('open-reserve')"
-              class="w-full py-2.5 bg-brass-400 text-obsidian-950 font-cinzel text-xs font-bold tracking-widest uppercase hover:bg-brass-300 transition-colors"
-            >
-              Reserve a Table
-            </button>
+            <!-- Seating Hours -->
+            <div class="flex items-start gap-3.5">
+              <ClockCircleIcon size="24" class="text-white flex-shrink-0 mt-0.5" />
+              <div class="text-sm sm:text-[15px] text-ivory/85 space-y-3 leading-snug">
+                <div>
+                  <p class="font-semibold text-white">Lunch Seating</p>
+                  <p class="text-ivory/80">Wednesday – Sunday</p>
+                  <p class="text-xs sm:text-[13px] text-ivory/65">11:30 AM – 2:30 PM (Last seating 1:45 PM)</p>
+                </div>
+                <div>
+                  <p class="font-semibold text-white">Dinner Seating</p>
+                  <p class="text-ivory/80">Monday – Sunday (Daily)</p>
+                  <p class="text-xs sm:text-[13px] text-ivory/65">5:30 PM – 11:00 PM (Last seating 9:45 PM)</p>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- Card 2: Location & Address -->
-        <div class="p-8 bg-espresso border border-brass-400/30 shadow-xl flex flex-col justify-between">
-          <div>
-            <div class="w-10 h-10 border border-brass-400/50 rounded flex items-center justify-center text-brass-400 mb-6">
-              <MapPin class="w-5 h-5" />
-            </div>
-            <h2 class="font-cinzel text-lg font-bold tracking-widest text-ivory uppercase mb-4">
-              Our Location
-            </h2>
+        <!-- Right Column: Caption + contact-sub-section.jpg + Action Buttons -->
+        <div class="lg:col-span-4 lg:col-start-9 flex flex-col">
+          <p class="font-alegreya text-xs sm:text-sm text-ivory/70 mb-2">
+            Know where to find us, the best there is.
+          </p>
 
-            <div class="space-y-4 text-xs sm:text-sm font-serif">
-              <div>
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Restaurant Address
-                </p>
-                <p class="text-ivory font-medium mt-1 leading-relaxed">
-                  Barangay Zapote,<br/>
-                  Biñan, Laguna<br/>
-                  Philippines
-                </p>
-              </div>
-
-              <div class="pt-2 border-t border-brass-400/10">
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Landmark References
-                </p>
-                <p class="text-ivory-muted text-xs leading-relaxed mt-1">
-                  Located directly opposite the Grand Opera Plaza, adjacent to the Luxury Retail Promenade.
-                </p>
-              </div>
-
-              <div class="pt-2 border-t border-brass-400/10">
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Arrival & Parking
-                </p>
-                <p class="text-ivory-muted text-xs leading-relaxed mt-1">
-                  Complimentary valet parking available at our private covered porte-cochère.
-                </p>
-              </div>
-            </div>
+          <div class="aspect-[16/10] w-full overflow-hidden bg-obsidian-900 border border-ivory/10 shadow-[0_24px_60px_rgba(0,0,0,0.45)]">
+            <img
+              src="/contact-sub-section.jpg"
+              alt="Champagne tower pour at Roderick Steakhouse"
+              class="w-full h-full object-cover object-center"
+              loading="lazy"
+            />
           </div>
 
-          <div class="mt-8 pt-4 border-t border-brass-400/20">
-            <a
-              href="https://maps.google.com" 
-              target="_blank"
-              class="w-full py-2.5 border border-ivory/30 text-ivory font-cinzel text-xs font-bold tracking-widest uppercase hover:border-brass-400 hover:text-brass-400 transition-colors block text-center"
-            >
-              View on Google Maps
-            </a>
+          <div class="mt-6 space-y-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                @click="emit('open-reserve')"
+                class="min-w-[165px] px-7 py-2.5 bg-white text-[#141414] border border-white font-alegreya text-sm sm:text-[15px] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
+              >
+                Reserve a Table
+              </button>
+
+              <a
+                href="mailto:concierge@rodericksteakhouse.ph"
+                class="min-w-[155px] px-7 py-2.5 bg-transparent text-white border border-white/75 font-alegreya text-sm sm:text-[15px] text-center hover:border-brass-300 hover:text-brass-300 active:scale-[0.98] transition-all"
+              >
+                Send Email
+              </a>
+            </div>
+
+            <div>
+              <a
+                href="https://maps.google.com/?q=Barangay+Zapote,+Bi%C3%B1an,+Laguna"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-block min-w-[155px] px-7 py-2.5 bg-transparent text-white border border-white/75 font-alegreya text-sm sm:text-[15px] text-center hover:border-brass-300 hover:text-brass-300 active:scale-[0.98] transition-all"
+              >
+                View Maps
+              </a>
+            </div>
           </div>
         </div>
-
-        <!-- Card 3: Contact & Direct Inquiries -->
-        <div class="p-8 bg-espresso border border-brass-400/30 shadow-xl flex flex-col justify-between">
-          <div>
-            <div class="w-10 h-10 border border-brass-400/50 rounded flex items-center justify-center text-brass-400 mb-6">
-              <Phone class="w-5 h-5" />
-            </div>
-            <h2 class="font-cinzel text-lg font-bold tracking-widest text-ivory uppercase mb-4">
-              Direct Contact
-            </h2>
-
-            <div class="space-y-4 text-xs sm:text-sm font-serif">
-              <div>
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Reservations & Inquiries
-                </p>
-                <p class="text-ivory font-mono mt-1">+63 (2) 8888-7832</p>
-                <p class="text-ivory-muted text-xs">Lines open daily 10:00 AM – 9:00 PM</p>
-              </div>
-
-              <div class="pt-2 border-t border-brass-400/10">
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Concierge & VIP Tables
-                </p>
-                <p class="text-ivory font-mono mt-1">+63 917 800 RODERICK</p>
-                <p class="text-ivory-muted text-xs">Dedicated liaison for Wine Vault & Mezzanine</p>
-              </div>
-
-              <div class="pt-2 border-t border-brass-400/10">
-                <p class="text-brass-400 font-sans font-semibold tracking-wider uppercase text-[11px]">
-                  Electronic Mail
-                </p>
-                <p class="text-ivory font-mono text-xs mt-1">concierge@rodericksteakhouse.ph</p>
-                <p class="text-ivory-muted text-xs">Response guaranteed within 4 hours</p>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-8 pt-4 border-t border-brass-400/20">
-            <a
-              href="mailto:concierge@rodericksteakhouse.ph"
-              class="w-full py-2.5 border border-ivory/30 text-ivory font-cinzel text-xs font-bold tracking-widest uppercase hover:border-brass-400 hover:text-brass-400 transition-colors block text-center"
-            >
-              Send an Email
-            </a>
-          </div>
-        </div>
-
       </div>
     </section>
 
-    <!-- Dining Standards & Guest Protocol (Policies) -->
-    <section class="py-16 px-4 sm:px-6 lg:px-8 bg-espresso-950 border-t border-brass-400/15">
-      <div class="max-w-4xl mx-auto">
-        <div class="text-center mb-10">
-          <span class="text-xs uppercase tracking-[0.3em] text-brass-400 font-sans font-medium">
-            Hospitality Standards
-          </span>
-          <h2 class="font-cinzel text-xl sm:text-3xl font-bold tracking-wider text-ivory uppercase mt-1">
-            Guest Guidelines & Dining Policies
-          </h2>
-        </div>
+    <!-- Full-Width Map Section -->
+    <section class="w-full bg-obsidian-950">
+      <div class="w-full overflow-hidden bg-obsidian-950">
+        <img
+          src="/map-section.png"
+          alt="Location map for Barangay Zapote, Biñan, Laguna"
+          class="w-full h-[280px] sm:h-[360px] md:h-[420px] lg:h-[460px] object-cover object-center scale-[1.01] block"
+          loading="lazy"
+        />
+      </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 text-xs sm:text-sm font-serif">
-          <div class="p-6 bg-obsidian-950 border border-brass-400/20">
-            <div class="flex items-center gap-2 mb-2 text-brass-400 font-sans font-semibold text-xs tracking-wider uppercase">
-              <Shield class="w-4 h-4" />
-              <span>Dress Code</span>
-            </div>
-            <p class="text-ivory-muted leading-relaxed">
-              We request that guests adhere to a <strong>Smart Casual to Elegant</strong> dress code. Collared shirts, tailored trousers, and dress shoes are encouraged. Athletic gym attire, beachwear, and rubber flip-flops are politely discouraged.
-            </p>
-          </div>
-
-          <div class="p-6 bg-obsidian-950 border border-brass-400/20">
-            <div class="flex items-center gap-2 mb-2 text-brass-400 font-sans font-semibold text-xs tracking-wider uppercase">
-              <CalendarCheck class="w-4 h-4" />
-              <span>Reservation Deposit</span>
-            </div>
-            <p class="text-ivory-muted leading-relaxed">
-              To honor our butchery preparations and prevent no-shows, reservations require a holding deposit of <strong>₱1,000</strong> via GCash (Maya, Bank Transfer, and Card not available yet). This amount is <strong>100% credited</strong> toward your final dining bill.
-            </p>
-          </div>
+      <div class="py-8 sm:py-10 px-5 sm:px-10 lg:px-14">
+        <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-0 md:divide-x md:divide-ivory/15 items-center text-center">
+          <p class="md:px-10 font-alegreya text-sm sm:text-base text-ivory/80 leading-relaxed max-w-md mx-auto">
+            Located in Barangay Zapote, Biñan, Laguna — complimentary valet parking available at our private covered porte-cochère.
+          </p>
+          <p class="md:px-10 font-alegreya text-sm sm:text-base text-ivory/80 leading-relaxed max-w-md mx-auto">
+            Located directly opposite the Grand Opera Plaza, adjacent to the Luxury Retail Promenade.
+          </p>
         </div>
       </div>
     </section>

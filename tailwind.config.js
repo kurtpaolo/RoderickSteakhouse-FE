@@ -49,6 +49,7 @@ export default {
         bacasime: ['"Bacasime Antique"', 'serif'],
         alegreya: ['"Alegreya"', 'Georgia', 'serif'],
         asimovian: ['"Asimovian"', 'sans-serif'],
+        stack: ['"Stack Sans Headline"', 'sans-serif'],
       }
     },
   },
