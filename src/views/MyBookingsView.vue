@@ -494,33 +494,33 @@ const latestPaymentNote = (booking) => {
 
 <template>
   <div class="min-h-[82vh] bg-obsidian-950 text-ivory">
-    <section class="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 py-8 sm:py-10 space-y-6">
-      <!-- Compact Single-Row Header matching The Menu -->
-      <div class="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-ivory/10">
-        <h1 class="font-bacasime text-2xl sm:text-3xl tracking-[0.18em] uppercase text-ivory leading-none">
+    <section class="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 pt-10 sm:pt-12 pb-20 space-y-8">
+      <!-- Editorial Header + Minimal Underline Filter Bar -->
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-5 border-b border-ivory/10">
+        <h1 class="font-bacasime text-3xl sm:text-4xl tracking-[0.06em] uppercase text-white leading-none">
           My Bookings
         </h1>
 
         <div
           v-if="isAuthenticated"
-          class="flex flex-wrap items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.2em]"
+          class="flex flex-wrap items-center gap-5 sm:gap-7 font-sans text-[11px] uppercase tracking-[0.2em]"
         >
           <button
             v-for="tab in STATUS_TABS"
             :key="tab.id"
             type="button"
             @click="selectStatusTab(tab.id)"
-            class="px-3.5 py-2 border transition-colors inline-flex items-center gap-2"
+            class="relative py-2 transition-colors inline-flex items-center gap-2 border-b-[1.5px]"
             :class="statusFilter === tab.id
-              ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
+              ? 'text-ivory border-brass-300 font-medium'
               : unseenCountForTab(tab.id) > 0
-                ? 'bg-brass-400/10 border-brass-400/55 text-brass-200 hover:border-brass-300 hover:text-ivory'
-                : 'bg-obsidian-900 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/35'"
+                ? 'text-brass-200 border-transparent hover:text-ivory'
+                : 'text-ivory/50 border-transparent hover:text-ivory'"
           >
             <span>{{ tab.label }}</span>
             <span
               v-if="unseenCountForTab(tab.id) > 0"
-              class="px-1.5 py-0.5 bg-brass-300 text-obsidian-950 font-mono text-[9px] font-bold leading-none tracking-normal"
+              class="px-1.5 py-0.5 rounded-sm bg-brass-300 text-obsidian-950 font-mono text-[9px] font-bold leading-none tracking-normal"
             >
               {{ formatBadgeCount(unseenCountForTab(tab.id)) }}
             </span>
@@ -531,29 +531,29 @@ const latestPaymentNote = (booking) => {
       <!-- Guest Sign-In Gate -->
       <div
         v-if="!isAuthenticated"
-        class="max-w-lg mx-auto my-12 bg-obsidian-900 border border-ivory/15 shadow-2xl overflow-hidden"
+        class="max-w-lg mx-auto my-12 bg-obsidian-900/60 border border-ivory/10 rounded-sm shadow-2xl overflow-hidden"
       >
-        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
-        <div class="p-8 sm:p-10 text-center space-y-5">
-          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-ivory/50">Patron Access</p>
-          <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.12em] uppercase text-ivory">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/60 to-transparent"></div>
+        <div class="p-8 sm:p-12 text-center space-y-5">
+          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-brass-300/80">Patron Access</p>
+          <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.08em] uppercase text-white">
             Sign In to View Bookings
           </h2>
-          <p class="font-alegreya text-sm text-ivory/65 leading-relaxed">
+          <p class="font-alegreya text-base text-ivory/65 leading-relaxed">
             Access your table reservations, verification status, pre-ordered cuts, and official digital receipts.
           </p>
-          <div class="pt-2 flex flex-wrap justify-center gap-3">
+          <div class="pt-3 flex flex-wrap justify-center gap-3">
             <button
               type="button"
               @click="emit('open-auth')"
-              class="px-6 py-3 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
+              class="px-7 py-3 bg-ivory/95 text-obsidian-950 border border-ivory/95 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
             >
               Sign In / Register
             </button>
             <button
               type="button"
               @click="router.push('/menu')"
-              class="px-5 py-3 border border-ivory/25 text-ivory/80 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/65 hover:text-ivory transition-colors"
+              class="px-6 py-3 border border-ivory/25 text-ivory/80 font-sans text-[11px] uppercase tracking-[0.2em] hover:border-ivory/65 hover:text-ivory transition-colors"
             >
               Browse Menu
             </button>
@@ -563,103 +563,110 @@ const latestPaymentNote = (booking) => {
 
       <!-- Authenticated Reservations Ledger -->
       <template v-else>
-        <div v-if="errorMessage" class="p-3.5 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs">
+        <div v-if="errorMessage" class="p-4 bg-rose-950/50 border border-rose-500/40 text-rose-200 font-alegreya text-sm">
           {{ errorMessage }}
         </div>
-        <div v-if="bannerMessage" class="p-3.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs flex items-center justify-between gap-3">
+        <div v-if="bannerMessage" class="p-4 bg-emerald-950/50 border border-emerald-500/40 text-emerald-200 font-alegreya text-sm flex items-center justify-between gap-3">
           <span>{{ bannerMessage }}</span>
           <button type="button" @click="bannerMessage = ''" class="text-emerald-300 hover:text-ivory"><X class="w-4 h-4" /></button>
         </div>
 
         <!-- Loading Skeleton -->
-        <div v-if="isLoading" class="space-y-3 animate-pulse">
-          <div v-for="n in 3" :key="n" class="p-6 bg-obsidian-900 border border-ivory/15 space-y-3">
-            <div class="h-4 bg-obsidian-800 w-1/4"></div>
-            <div class="h-5 bg-obsidian-800 w-1/2"></div>
-            <div class="h-3 bg-obsidian-800 w-1/3"></div>
+        <div v-if="isLoading" class="space-y-4 animate-pulse">
+          <div v-for="n in 3" :key="n" class="p-6 sm:p-7 bg-obsidian-900/50 border border-ivory/10 rounded-sm space-y-3">
+            <div class="h-4 bg-obsidian-800 rounded-sm w-1/4"></div>
+            <div class="h-6 bg-obsidian-800 rounded-sm w-1/2"></div>
+            <div class="h-3 bg-obsidian-800 rounded-sm w-1/3"></div>
           </div>
         </div>
 
         <!-- Empty State -->
         <div
           v-else-if="filteredBookings.length === 0"
-          class="py-16 px-6 bg-obsidian-900 border border-ivory/15 flex flex-col items-center justify-center gap-3 text-center"
+          class="py-20 sm:py-24 px-6 bg-obsidian-900/40 border border-ivory/10 rounded-sm flex flex-col items-center justify-center text-center"
         >
-          <CalendarX class="w-7 h-7 text-ivory/35" />
-          <p class="font-sans text-[10px] uppercase tracking-[0.22em] text-ivory/55">
-            {{ bookings.length === 0 ? 'You have no reservations yet' : 'No reservations in this status' }}
+          <div class="w-12 h-12 rounded-full border border-ivory/15 bg-obsidian-950/70 flex items-center justify-center text-brass-300/80 mb-5">
+            <CalendarX class="w-5 h-5" />
+          </div>
+          <h2 class="font-bacasime text-2xl sm:text-3xl text-white tracking-[0.04em]">
+            {{ bookings.length === 0 ? 'No Reservations Yet' : 'No Matching Bookings' }}
+          </h2>
+          <p class="mt-2 font-alegreya text-base text-ivory/60 max-w-md leading-relaxed">
+            {{ bookings.length === 0
+              ? 'Reserve a table ahead of your evening to secure your preferred dining room and dry-aged cuts.'
+              : 'There are currently no reservations listed under this status.' }}
           </p>
           <button
             v-if="bookings.length === 0"
             type="button"
             @click="emit('open-reserve')"
-            class="mt-2 px-5 py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 transition-all"
+            class="mt-7 px-7 py-3 bg-ivory/95 text-obsidian-950 border border-ivory/95 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
           >
             Make Your First Reservation
           </button>
         </div>
 
         <!-- Booking Cards + Pagination (5 per page) -->
-        <div v-else class="space-y-5">
-          <div class="space-y-3">
+        <div v-else class="space-y-6">
+          <div class="space-y-4">
             <article
               v-for="b in paginatedBookings"
               :key="b.id"
-              class="bg-obsidian-900 border border-ivory/15 hover:border-ivory/30 transition-colors p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5"
+              class="bg-obsidian-900/55 border border-ivory/10 hover:border-ivory/25 rounded-sm transition-colors p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6"
             >
-              <div class="space-y-2 min-w-0">
+              <div class="space-y-2.5 min-w-0">
                 <div class="flex flex-wrap items-center gap-2.5">
-                  <span class="font-mono text-sm font-semibold tracking-wider text-ivory">
+                  <span class="font-mono text-sm font-semibold tracking-wider text-white">
                     {{ b.reservation_code }}
                   </span>
                   <span
-                    class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider border"
+                    class="px-2.5 py-0.5 rounded-sm text-[10px] font-sans uppercase tracking-[0.16em] border"
                     :class="statusClass(b.status)"
                   >
                     {{ formatStatusLabel(b.status) }}
                   </span>
                   <span
                     v-if="isRefunded(b)"
-                    class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider border border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                    class="px-2.5 py-0.5 rounded-sm text-[10px] font-sans uppercase tracking-[0.16em] border border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
                   >
                     Refunded
                   </span>
                   <span
                     v-else-if="isAutoCancelled(b)"
-                    class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider border border-ivory/20 bg-obsidian-950 text-ivory/60"
+                    class="px-2.5 py-0.5 rounded-sm text-[10px] font-sans uppercase tracking-[0.16em] border border-ivory/15 bg-obsidian-950 text-ivory/55"
                   >
-                    Forfeited • Expired
+                    Forfeited · Expired
                   </span>
                   <span
                     v-else-if="pendingRequest(b)"
-                    class="px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider border border-brass-400/45 bg-brass-400/10 text-brass-300"
+                    class="px-2.5 py-0.5 rounded-sm text-[10px] font-sans uppercase tracking-[0.16em] border border-brass-400/40 bg-brass-400/10 text-brass-300"
                   >
                     {{ formatRequestTypeLabel(pendingRequest(b).request_type) }} Pending
                   </span>
                 </div>
 
-                <div class="font-alegreya text-xl text-ivory leading-snug">
+                <div class="font-bacasime text-xl sm:text-2xl text-ivory tracking-[0.02em] leading-snug">
                   {{ b.dining_area }}
                 </div>
 
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono text-ivory/65">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-alegreya text-sm sm:text-[15px] text-ivory/70">
                   <span>{{ b.reservation_date }}</span>
-                  <span class="text-ivory/30">•</span>
+                  <span class="text-ivory/30">·</span>
                   <span>{{ b.time_slot }}</span>
-                  <span class="text-ivory/30">•</span>
+                  <span class="text-ivory/30">·</span>
                   <span>{{ b.guest_count }} {{ b.guest_count === 1 ? 'Guest' : 'Guests' }}</span>
-                  <span class="text-ivory/30">•</span>
-                  <span>Table: <strong class="text-ivory/90 font-medium">{{ b.assigned_table }}</strong></span>
+                  <span class="text-ivory/30">·</span>
+                  <span>Table <strong class="text-ivory font-medium">{{ b.assigned_table }}</strong></span>
                 </div>
 
-                <div v-if="b.preordered_items?.length" class="flex items-start gap-2 text-xs text-ivory/60 pt-0.5">
-                  <UtensilsCrossed class="w-3.5 h-3.5 text-brass-300/80 flex-shrink-0 mt-0.5" />
+                <div v-if="b.preordered_items?.length" class="flex items-start gap-2 font-alegreya text-sm text-ivory/60 pt-0.5">
+                  <UtensilsCrossed class="w-3.5 h-3.5 text-brass-300/80 flex-shrink-0 mt-1" />
                   <span class="truncate">{{ formatPreorders(b) }}</span>
                 </div>
 
                 <div
                   v-if="latestPaymentNote(b)"
-                  class="mt-2 px-3 py-2 bg-obsidian-950 border border-ivory/15 text-[11px] font-mono text-ivory/70 inline-flex items-start gap-2"
+                  class="mt-2 px-3.5 py-2.5 bg-obsidian-950/80 border border-ivory/10 rounded-sm text-xs font-alegreya text-ivory/75 inline-flex items-start gap-2"
                 >
                   <AlertCircle class="w-3.5 h-3.5 text-brass-300 flex-shrink-0 mt-0.5" />
                   <span>
@@ -671,27 +678,27 @@ const latestPaymentNote = (booking) => {
                 <!-- Latest Patron Resolution Request Status Box -->
                 <div
                   v-if="latestRequest(b)"
-                  class="mt-2 px-3.5 py-2.5 bg-obsidian-950 border text-[11px] font-mono space-y-1 max-w-2xl"
+                  class="mt-2 px-4 py-3 bg-obsidian-950/80 border rounded-sm text-xs font-alegreya space-y-1 max-w-2xl"
                   :class="latestRequest(b).status === 'pending'
-                    ? 'border-brass-400/40 text-brass-200'
+                    ? 'border-brass-400/35 text-brass-200'
                     : latestRequest(b).status === 'approved'
                       ? 'border-emerald-500/35 text-emerald-200'
                       : 'border-rose-500/35 text-rose-200'"
                 >
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-2 font-sans">
                     <CheckCircle2 v-if="latestRequest(b).status === 'approved'" class="w-3.5 h-3.5 text-emerald-300 flex-shrink-0" />
                     <Scale v-else class="w-3.5 h-3.5 flex-shrink-0" />
-                    <span class="uppercase font-semibold tracking-wider text-[10px]">
+                    <span class="uppercase font-semibold tracking-[0.16em] text-[10px]">
                       {{ formatRequestTypeLabel(latestRequest(b).request_type) }} — {{ latestRequest(b).status }}
                     </span>
                   </div>
-                  <div v-if="latestRequest(b).request_type === 'reschedule' && latestRequest(b).requested_date" class="text-ivory/70">
+                  <div v-if="latestRequest(b).request_type === 'reschedule' && latestRequest(b).requested_date" class="text-ivory/75">
                     Requested Slot: {{ latestRequest(b).requested_date }} at {{ latestRequest(b).requested_time_slot }}
                   </div>
-                  <div v-if="latestRequest(b).request_type === 'refund' && latestRequest(b).refund_channel" class="text-ivory/70">
-                    Payout: {{ latestRequest(b).refund_channel.toUpperCase() }} • {{ latestRequest(b).refund_account_name }} ({{ latestRequest(b).refund_account_number }})
+                  <div v-if="latestRequest(b).request_type === 'refund' && latestRequest(b).refund_channel" class="text-ivory/75">
+                    Payout: {{ latestRequest(b).refund_channel.toUpperCase() }} · {{ latestRequest(b).refund_account_name }} ({{ latestRequest(b).refund_account_number }})
                   </div>
-                  <div v-if="latestRequest(b).admin_response" class="text-ivory/85 pt-0.5">
+                  <div v-if="latestRequest(b).admin_response" class="text-ivory/90 pt-0.5">
                     Staff Response: {{ latestRequest(b).admin_response }}
                   </div>
                   <div v-else-if="latestRequest(b).status === 'pending'" class="text-ivory/55">
@@ -700,10 +707,10 @@ const latestPaymentNote = (booking) => {
                 </div>
               </div>
 
-              <div class="flex md:flex-col items-center md:items-end justify-between gap-3 pt-4 md:pt-0 border-t md:border-t-0 border-ivory/10 flex-shrink-0">
+              <div class="flex md:flex-col items-center md:items-end justify-between gap-4 pt-4 md:pt-0 border-t md:border-t-0 border-ivory/10 flex-shrink-0">
                 <div class="md:text-right">
                   <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/45">Total Due</div>
-                  <div class="font-mono text-lg text-brass-300 font-semibold mt-0.5">
+                  <div class="font-alegreya text-xl sm:text-2xl text-ivory tabular-nums mt-0.5">
                     ₱{{ Number(b.total_amount || 0).toLocaleString() }}
                   </div>
                 </div>
@@ -713,23 +720,32 @@ const latestPaymentNote = (booking) => {
                     v-if="canRequestResolution(b)"
                     type="button"
                     @click="openRequestModal(b)"
-                    class="px-4 py-2 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-300 hover:border-brass-300 inline-flex items-center gap-1.5 transition-all whitespace-nowrap"
+                    class="px-4 py-2 bg-ivory/95 text-obsidian-950 border border-ivory/95 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] hover:bg-brass-300 hover:border-brass-300 inline-flex items-center gap-1.5 transition-all whitespace-nowrap"
                   >
                     <Scale class="w-3.5 h-3.5" />
                     <span>{{ isOriginalSlotPast(b) ? 'Dispute / Refund' : 'Appeal / Refund' }}</span>
                   </button>
                   <span
                     v-else-if="b.status === 'cancelled' && !isRefunded(b) && !isAutoCancelled(b) && !isVoided(b) && !pendingRequest(b) && isDisputeWindowExpired(b)"
-                    class="text-[10px] font-mono text-ivory/45"
+                    class="text-[11px] font-alegreya text-ivory/45"
                   >
                     7-day dispute window closed
                   </span>
 
-                  <button v-if="['pending_payment','pending_verification','confirmed','cancelled'].includes(b.status)" type="button" @click="paymentBooking = b" class="border border-ivory/25 px-3 py-2 text-xs">Add GCash payment</button>
-                <button
+                  <button
+                    v-if="['pending_payment','pending_verification','confirmed','cancelled'].includes(b.status)"
+                    type="button"
+                    @click="paymentBooking = b"
+                    class="px-4 py-2 border border-ivory/25 text-ivory/85 font-sans text-[10px] uppercase tracking-[0.18em] hover:border-brass-300/70 hover:text-brass-300 inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                  >
+                    <Upload class="w-3.5 h-3.5" />
+                    <span>Add GCash Payment</span>
+                  </button>
+
+                  <button
                     type="button"
                     @click="emit('view-receipt', b)"
-                    class="px-4 py-2 border border-ivory/25 text-ivory/85 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/70 hover:text-ivory inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
+                    class="px-4 py-2 border border-ivory/25 text-ivory/85 font-sans text-[10px] uppercase tracking-[0.18em] hover:border-ivory/70 hover:text-ivory inline-flex items-center gap-1.5 transition-colors whitespace-nowrap"
                   >
                     <Receipt class="w-3.5 h-3.5" />
                     <span>View Receipt</span>
@@ -740,8 +756,8 @@ const latestPaymentNote = (booking) => {
           </div>
 
           <!-- Pagination (5 per page) -->
-          <div v-if="totalPages > 1" class="pt-2 border-t border-ivory/10 flex flex-wrap items-center justify-between gap-3 text-xs font-mono">
-            <span class="text-ivory/55">
+          <div v-if="totalPages > 1" class="pt-4 border-t border-ivory/10 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span class="font-alegreya text-sm text-ivory/55">
               Page {{ currentPage }} of {{ totalPages }} ({{ filteredBookings.length }} bookings)
             </span>
             <div class="flex items-center gap-1.5">
@@ -749,7 +765,7 @@ const latestPaymentNote = (booking) => {
                 type="button"
                 @click="goToPage(currentPage - 1)"
                 :disabled="currentPage === 1"
-                class="px-3 py-1.5 border border-ivory/20 bg-obsidian-900 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/65 hover:text-ivory hover:border-ivory/50 disabled:opacity-35 transition-colors"
+                class="px-3.5 py-1.5 border border-ivory/15 bg-obsidian-900/60 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/65 hover:text-ivory hover:border-ivory/45 disabled:opacity-35 transition-colors"
               >
                 Prev
               </button>
@@ -758,10 +774,10 @@ const latestPaymentNote = (booking) => {
                 :key="page"
                 type="button"
                 @click="goToPage(page)"
-                class="w-8 h-8 border transition-colors"
+                class="w-8 h-8 border font-mono text-xs transition-colors"
                 :class="page === currentPage
-                  ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
-                  : 'bg-obsidian-900 border-ivory/20 text-ivory/65 hover:text-ivory hover:border-ivory/50'"
+                  ? 'bg-ivory/95 text-obsidian-950 border-ivory/95 font-semibold'
+                  : 'bg-obsidian-900/60 border-ivory/15 text-ivory/65 hover:text-ivory hover:border-ivory/45'"
               >
                 {{ page }}
               </button>
@@ -769,7 +785,7 @@ const latestPaymentNote = (booking) => {
                 type="button"
                 @click="goToPage(currentPage + 1)"
                 :disabled="currentPage === totalPages"
-                class="px-3 py-1.5 border border-ivory/20 bg-obsidian-900 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/65 hover:text-ivory hover:border-ivory/50 disabled:opacity-35 transition-colors"
+                class="px-3.5 py-1.5 border border-ivory/15 bg-obsidian-900/60 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/65 hover:text-ivory hover:border-ivory/45 disabled:opacity-35 transition-colors"
               >
                 Next
               </button>
@@ -807,15 +823,27 @@ const latestPaymentNote = (booking) => {
         </div>
 
         <form @submit.prevent="handleSubmitRequest" novalidate class="p-6 space-y-4 text-xs overflow-y-auto">
-          <p class="text-xs text-ivory/70">Online changes require 24 hours notice. Contact the restaurant for later changes. Refund approval and payout are separate steps.</p>
-          <button v-if="requestModalBooking.status !== 'cancelled'" type="button" @click="requestType = 'cancel'" class="border p-2 text-xs">Request cancellation</button>
+          <p class="font-alegreya text-sm text-ivory/70 leading-relaxed">
+            Online changes require 24 hours notice. Contact the restaurant for later changes. Refund approval and payout are separate steps.
+          </p>
           <!-- Mode Tabs -->
-          <div class="grid gap-1.5 font-sans text-[10px] uppercase tracking-[0.18em]" :class="isOriginalSlotPast(requestModalBooking) ? 'grid-cols-2' : 'grid-cols-3'">
+          <div class="flex flex-wrap gap-1.5 font-sans text-[10px] uppercase tracking-[0.18em]">
+            <button
+              v-if="requestModalBooking.status !== 'cancelled'"
+              type="button"
+              @click="requestType = 'cancel'; requestFieldErrors = {}; requestModalError = ''"
+              class="flex-1 min-w-[120px] py-2.5 px-2 border transition-colors text-center"
+              :class="requestType === 'cancel'
+                ? 'bg-ivory/95 text-obsidian-950 border-ivory/95 font-semibold'
+                : 'bg-obsidian-950 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/40'"
+            >
+              Request Cancel
+            </button>
             <button
               v-if="requestModalBooking.status === 'cancelled' && !isOriginalSlotPast(requestModalBooking) && !isAutoCancelled(requestModalBooking) && !isVoided(requestModalBooking)"
               type="button"
               @click="requestType = 'appeal'; requestFieldErrors = {}; requestModalError = ''"
-              class="py-2.5 px-2 border transition-colors text-center"
+              class="flex-1 min-w-[120px] py-2.5 px-2 border transition-colors text-center"
               :class="requestType === 'appeal'
                 ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
                 : 'bg-obsidian-950 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/40'"
@@ -826,7 +854,7 @@ const latestPaymentNote = (booking) => {
               type="button"
               v-if="!isAutoCancelled(requestModalBooking) && !isVoided(requestModalBooking)"
               @click="requestType = 'reschedule'; requestFieldErrors = {}; requestModalError = ''"
-              class="py-2.5 px-2 border transition-colors text-center"
+              class="flex-1 min-w-[120px] py-2.5 px-2 border transition-colors text-center"
               :class="requestType === 'reschedule'
                 ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
                 : 'bg-obsidian-950 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/40'"
@@ -837,7 +865,7 @@ const latestPaymentNote = (booking) => {
               type="button"
               v-if="requestModalBooking.status === 'cancelled' && requestModalBooking.payments?.some(p => p.status === 'verified')"
               @click="requestType = 'refund'; requestFieldErrors = {}; requestModalError = ''"
-              class="py-2.5 px-2 border transition-colors text-center"
+              class="flex-1 min-w-[120px] py-2.5 px-2 border transition-colors text-center"
               :class="requestType === 'refund'
                 ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
                 : 'bg-obsidian-950 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/40'"
@@ -847,7 +875,10 @@ const latestPaymentNote = (booking) => {
           </div>
 
           <p class="font-alegreya text-sm text-ivory/65 leading-relaxed">
-            <template v-if="requestType === 'appeal'">
+            <template v-if="requestType === 'cancel'">
+              Let our team know why you wish to cancel this reservation. If you have already submitted a deposit, please reach out or include refund notes below.
+            </template>
+            <template v-else-if="requestType === 'appeal'">
               If your transfer went through and was rejected by mistake, submit a clearer screenshot or reference number so an administrator can review it. Restoring a booking depends on available tables and food.
             </template>
             <template v-else-if="requestType === 'reschedule'">
@@ -1000,7 +1031,7 @@ const latestPaymentNote = (booking) => {
           <!-- Reason / Message -->
           <div :data-error="Boolean(requestFieldErrors.reason)">
             <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">
-              {{ requestType === 'appeal' ? 'Why This Payment Is Valid' : requestType === 'reschedule' ? 'Reschedule Note' : 'Reason for Refund' }}
+              {{ requestType === 'cancel' ? 'Reason for Cancellation' : requestType === 'appeal' ? 'Why This Payment Is Valid' : requestType === 'reschedule' ? 'Reschedule Note' : 'Reason for Refund' }}
             </label>
             <textarea
               v-model="requestForm.reason"

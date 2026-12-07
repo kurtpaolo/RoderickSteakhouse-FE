@@ -1,15 +1,8 @@
 <script setup>
-import { useRouter } from 'vue-router'
 import { useAuth } from '../../composables/useAuth'
 
-const router = useRouter()
 const { isAuthenticated } = useAuth()
 const emit = defineEmits(['open-reserve', 'open-auth'])
-
-const navigateTo = (path) => {
-  router.push(path)
-  window.scrollTo({ top: 0, behavior: 'smooth' })
-}
 </script>
 
 <template>
@@ -18,7 +11,7 @@ const navigateTo = (path) => {
       <!-- Single Wide Landscape Row -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         <!-- Brand & House -->
-        <div class="lg:col-span-4 space-y-2.5">
+        <div class="lg:col-span-5 space-y-2.5">
           <div class="flex items-baseline gap-2.5">
             <h3 class="font-bacasime text-2xl tracking-[0.18em] uppercase text-ivory leading-none">
               RODERICK
@@ -32,37 +25,8 @@ const navigateTo = (path) => {
           </p>
         </div>
 
-        <!-- Navigate -->
-        <div class="lg:col-span-2 space-y-2.5">
-          <h4 class="font-sans text-[10px] uppercase tracking-[0.28em] text-ivory/45">
-            Navigate
-          </h4>
-          <ul class="grid grid-cols-2 lg:grid-cols-1 gap-y-1.5 gap-x-4 font-sans text-[11px] tracking-[0.18em] uppercase text-ivory/75">
-            <li>
-              <button type="button" @click="navigateTo('/')" class="hover:text-ivory transition-colors">
-                Home
-              </button>
-            </li>
-            <li>
-              <button type="button" @click="navigateTo('/about')" class="hover:text-ivory transition-colors">
-                About
-              </button>
-            </li>
-            <li>
-              <button type="button" @click="navigateTo('/location')" class="hover:text-ivory transition-colors">
-                Location
-              </button>
-            </li>
-            <li>
-              <button type="button" @click="navigateTo('/menu')" class="hover:text-ivory transition-colors">
-                Menu
-              </button>
-            </li>
-          </ul>
-        </div>
-
         <!-- Visit & Hours -->
-        <div class="lg:col-span-3 space-y-2">
+        <div class="lg:col-span-4 space-y-2">
           <h4 class="font-sans text-[10px] uppercase tracking-[0.28em] text-ivory/45">
             Visit &amp; Hours
           </h4>
@@ -76,7 +40,7 @@ const navigateTo = (path) => {
         </div>
 
         <!-- Reservations & Sign In -->
-        <div class="lg:col-span-3 lg:text-right space-y-3">
+        <div class="sm:col-span-2 lg:col-span-3 lg:text-right space-y-3">
           <h4 class="font-sans text-[10px] uppercase tracking-[0.28em] text-ivory/45">
             Reservations
           </h4>

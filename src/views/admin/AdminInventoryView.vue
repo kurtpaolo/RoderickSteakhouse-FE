@@ -10,9 +10,9 @@ import LuxSelect from '../../components/ui/LuxSelect.vue'
 
 
 const stockSortOptions = [
-  { value: 'default', label: 'Sort: Default' },
   { value: 'lowest', label: 'Stock: Lowest First' },
   { value: 'highest', label: 'Stock: Highest First' },
+  { value: 'default', label: 'Sort: Default' },
 ]
 
 const router = useRouter()
@@ -20,37 +20,97 @@ const { logout, role } = useAuth()
 const { categories, inventory, isLoading, loadError, loadOverview, clearAdminData } = useAdminData()
 
 const selectedCategoryFilter = ref('all')
-const stockSortOrder = ref('default')
+const stockSortOrder = ref('lowest')
+
+const normalizeCategory = (name) => (name || '').trim().toLowerCase()
 
 const inventoryCategories = computed(() => {
-  const present = new Set(
-    inventory.value
-      .map(i => (i.category || '').trim())
-      .filter(Boolean)
-  )
-  const ordered = []
-  for (const cat of categories.value) {
-    if (cat?.name && present.has(cat.name)) {
-      ordered.push(cat.name)
-      present.delete(cat.name)
+  const presentMap = new Map()
+  for (const item of inventory.value) {
+    const raw = (item.category || '').trim()
+    const key = normalizeCategory(raw)
+    if (key && !presentMap.has(key)) {
+      presentMap.set(key, raw)
     }
   }
-  return [...ordered, ...Array.from(present).sort((a, b) => a.localeCompare(b))]
+
+  const ordered = []
+  for (const cat of categories.value) {
+    const key = normalizeCategory(cat?.name)
+    if (key && presentMap.has(key)) {
+      ordered.push({ id: cat.id, name: cat.name, key })
+      presentMap.delete(key)
+    }
+  }
+
+  const remaining = Array.from(presentMap.entries())
+    .sort((a, b) => a[1].localeCompare(b[1]))
+    .map(([key, name]) => ({ id: key, name, key }))
+
+  return [...ordered, ...remaining]
 })
+
+const sortItems = (list) => {
+  const copy = [...list]
+  if (stockSortOrder.value === 'lowest') {
+    copy.sort((a, b) => Number(a.current_stock) - Number(b.current_stock) || a.item_name.localeCompare(b.item_name))
+  } else if (stockSortOrder.value === 'highest') {
+    copy.sort((a, b) => Number(b.current_stock) - Number(a.current_stock) || a.item_name.localeCompare(b.item_name))
+  }
+  return copy
+}
 
 const displayedInventory = computed(() => {
   const list = selectedCategoryFilter.value === 'all'
-    ? [...inventory.value]
-    : inventory.value.filter(i => (i.category || '').trim() === selectedCategoryFilter.value)
+    ? inventory.value
+    : inventory.value.filter(i => normalizeCategory(i.category) === selectedCategoryFilter.value)
+  return sortItems(list)
+})
 
-  if (stockSortOrder.value === 'lowest') {
-    list.sort((a, b) => Number(a.current_stock) - Number(b.current_stock) || a.item_name.localeCompare(b.item_name))
-  } else if (stockSortOrder.value === 'highest') {
-    list.sort((a, b) => Number(b.current_stock) - Number(a.current_stock) || a.item_name.localeCompare(b.item_name))
+const inventorySections = computed(() => {
+  if (selectedCategoryFilter.value !== 'all') {
+    if (displayedInventory.value.length === 0) return []
+    const matchedCat = inventoryCategories.value.find(c => c.key === selectedCategoryFilter.value)
+    return [{
+      key: selectedCategoryFilter.value,
+      name: matchedCat?.name || selectedCategoryFilter.value,
+      items: displayedInventory.value,
+      totalCount: displayedInventory.value.length,
+    }]
   }
 
-  return list
+  const grouped = new Map()
+  for (const cat of inventoryCategories.value) {
+    grouped.set(cat.key, {
+      key: cat.key,
+      name: cat.name,
+      items: [],
+    })
+  }
+
+  for (const item of inventory.value) {
+    const raw = (item.category || '').trim()
+    const key = normalizeCategory(raw) || 'uncategorized'
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        key,
+        name: raw || 'Other',
+        items: [],
+      })
+    }
+    grouped.get(key).items.push(item)
+  }
+
+  return Array.from(grouped.values())
+    .filter(sec => sec.items.length > 0)
+    .map(sec => ({
+      ...sec,
+      items: sortItems(sec.items),
+      totalCount: sec.items.length,
+    }))
 })
+
+const lowStockCount = computed(() => inventory.value.filter(i => i.is_low_stock || Number(i.current_stock) <= 0).length)
 const bannerMessage = ref('')
 const actionError = ref('')
 
@@ -106,126 +166,239 @@ onMounted(async () => {
   <div class="min-h-screen bg-obsidian-950 text-ivory flex flex-col">
     <AdminHeader />
 
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-10 lg:px-14 py-7 space-y-6">
-      <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-ivory/10">
-        <div class="space-y-3">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 sm:px-10 lg:px-16 py-8 sm:py-10 space-y-10">
+      <!-- Top Bar -->
+      <div class="space-y-5 border-b border-white/15">
+        <div class="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 class="font-bacasime text-2xl sm:text-[1.75rem] tracking-[0.14em] text-ivory uppercase leading-none mt-1.5">
+            <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-white/70">Stock Control</p>
+            <h1 class="font-bacasime text-3xl sm:text-4xl tracking-[0.06em] text-white leading-none mt-2">
               Inventory
             </h1>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex flex-wrap items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.2em]">
-              <button
-                @click="selectedCategoryFilter = 'all'"
-                class="px-3.5 py-2 border transition-colors"
-                :class="selectedCategoryFilter === 'all'
-                  ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
-                  : 'bg-obsidian-900 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/35'"
-              >
-                All
-              </button>
-              <button
-                v-for="cat in inventoryCategories"
-                :key="cat"
-                @click="selectedCategoryFilter = cat"
-                class="px-3.5 py-2 border transition-colors"
-                :class="selectedCategoryFilter === cat
-                  ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
-                  : 'bg-obsidian-900 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/35'"
-              >
-                {{ cat }}
-              </button>
+          <div class="flex flex-wrap items-center gap-4 sm:gap-5">
+            <div v-if="inventory.length > 0" class="flex items-center gap-3 text-xs font-mono text-white/70">
+              <span>{{ inventory.length }} tracked</span>
+              <span v-if="lowStockCount > 0" class="inline-flex items-center gap-1.5 text-rose-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
+                <span>{{ lowStockCount }} low</span>
+              </span>
             </div>
 
             <div class="w-48">
               <LuxSelect
                 v-model="stockSortOrder"
                 :options="stockSortOptions"
-                trigger-class="bg-obsidian-900 border-ivory/20 py-2 font-sans text-[10px] uppercase tracking-[0.16em]"
+                trigger-class="rounded-sm bg-white/[0.04] border-white/25 py-2 px-3 font-sans text-[11px] uppercase tracking-[0.14em]"
               />
             </div>
           </div>
         </div>
 
-
+        <nav class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
+          <button
+            @click="selectedCategoryFilter = 'all'"
+            class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
+            :class="selectedCategoryFilter === 'all'
+              ? 'border-white text-white font-semibold'
+              : 'border-transparent text-white/60 hover:text-white'"
+          >
+            All
+          </button>
+          <button
+            v-for="cat in inventoryCategories"
+            :key="cat.key"
+            @click="selectedCategoryFilter = cat.key"
+            class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
+            :class="selectedCategoryFilter === cat.key
+              ? 'border-white text-white font-semibold'
+              : 'border-transparent text-white/60 hover:text-white'"
+          >
+            {{ cat.name }}
+          </button>
+        </nav>
       </div>
 
-      <div v-if="loadError || actionError" class="p-3.5 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs">
+      <div v-if="loadError || actionError" class="p-4 rounded-sm bg-rose-950/60 border border-rose-400/40 text-rose-100 text-xs">
         {{ loadError || actionError }}
       </div>
-      <div v-if="bannerMessage" class="p-3.5 bg-emerald-950/60 border border-emerald-500/40 text-emerald-200 text-xs flex items-center justify-between">
+      <div v-if="bannerMessage" class="p-4 rounded-sm bg-emerald-950/60 border border-emerald-400/40 text-emerald-100 text-xs flex items-center justify-between">
         <span>{{ bannerMessage }}</span>
-        <button @click="bannerMessage = ''" class="text-emerald-300 hover:text-ivory"><X class="w-4 h-4" /></button>
+        <button @click="bannerMessage = ''" class="text-emerald-200 hover:text-white"><X class="w-4 h-4" /></button>
       </div>
 
       <!-- Loading Skeleton -->
-      <div v-if="isLoading" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 animate-pulse">
-        <div v-for="n in 6" :key="n" class="h-44 bg-obsidian-900 border border-ivory/15"></div>
+      <div v-if="isLoading" class="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-pulse">
+        <div v-for="n in 6" :key="n" class="h-24 rounded-sm bg-white/[0.04] border border-white/15"></div>
       </div>
 
       <!-- Empty State -->
-      <div v-else-if="displayedInventory.length === 0" class="py-16 px-4 flex flex-col items-center justify-center gap-3 text-center text-xs text-ivory/55 bg-obsidian-900 border border-ivory/15">
-        <Package class="w-7 h-7 text-ivory/35" />
-        <span class="font-sans uppercase tracking-[0.2em] text-[10px]">
+      <div v-else-if="inventorySections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
+        <Package class="w-7 h-7 text-white/45" />
+        <span class="font-sans uppercase tracking-[0.22em] text-[10px] text-white/70">
           {{ inventory.length === 0 ? 'No inventory items logged yet' : 'No stock items in this category' }}
         </span>
       </div>
 
-      <!-- Inventory Cards -->
-      <div v-else class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        <div
-          v-for="item in displayedInventory"
-          :key="item.id"
-          class="p-5 bg-obsidian-900 border flex flex-col justify-between transition-colors"
-          :class="item.is_low_stock ? 'border-rose-500/45' : 'border-ivory/15 hover:border-ivory/35'"
-        >
-          <div>
-            <div class="flex items-center justify-between gap-2 mb-2.5">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/50 truncate">{{ item.category }}</span>
-                <span
-                  v-if="item.menu_item_id"
-                  class="px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider bg-brass-400/10 border border-brass-400/35 text-brass-300 flex-shrink-0"
-                >
-                  Menu
-                </span>
-              </div>
-              <span
-                class="px-2 py-0.5 text-[9px] font-mono uppercase tracking-wider border flex-shrink-0"
-                :class="item.is_low_stock
-                  ? 'bg-rose-500/10 text-rose-300 border-rose-500/40'
-                  : 'bg-emerald-500/10 text-emerald-300 border-emerald-500/35'"
-              >
-                {{ item.is_low_stock ? 'LOW STOCK' : 'OPTIMAL' }}
+      <!-- Categorized Inventory Sections -->
+      <div v-else class="space-y-12">
+        <section v-for="section in inventorySections" :key="section.key" class="space-y-5">
+          <div class="flex items-end justify-between gap-5 pb-3 border-b border-white/20">
+            <div class="flex items-baseline gap-3.5 min-w-0">
+              <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.12em] text-white uppercase leading-none">
+                {{ section.name }}
+              </h2>
+              <span class="text-[11px] font-mono text-white/65">
+                {{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}
               </span>
             </div>
-            <h2 class="font-alegreya text-[17px] text-ivory leading-snug">{{ item.item_name }}</h2>
-
           </div>
 
-          <div class="mt-5 pt-4 border-t border-ivory/10 grid grid-cols-3 gap-2">
-            <button type="button" :disabled="role !== 'admin'" :aria-label="`Quantity for ${item.item_name}: ${item.current_stock}${role === 'admin' ? ', edit quantity' : ''}`" class="min-h-16 border border-ivory/25 px-2 py-2 text-center hover:border-ivory/60 disabled:cursor-default disabled:hover:border-ivory/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass-300" @click="openMovement(item, 'adjustment')">
-              <span class="block text-xs text-ivory/75">Quantity</span>
-              <span class="block font-mono text-xl mt-1" :class="item.is_low_stock ? 'text-rose-300' : 'text-ivory'">{{ item.current_stock }}</span>
-            </button>
-            <button type="button" :aria-label="`Stock In for ${item.item_name}`" class="min-h-16 border border-ivory/25 px-2 py-2 text-xs inline-flex flex-col items-center justify-center gap-1.5 hover:border-ivory/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass-300" @click="openMovement(item, 'stock_in')"><Plus class="w-4 h-4" />Stock In</button>
-            <button type="button" :disabled="Number(item.current_stock) === 0" :aria-label="`Stock Out for ${item.item_name}`" class="min-h-16 border border-ivory/25 px-2 py-2 text-xs inline-flex flex-col items-center justify-center gap-1.5 hover:border-ivory/60 disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass-300" @click="openMovement(item, 'stock_out')"><Minus class="w-4 h-4" />Stock Out</button>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div
+              v-for="item in section.items"
+              :key="item.id"
+              class="px-5 py-4 rounded-sm bg-white/[0.04] border flex items-center justify-between gap-4 hover:bg-white/[0.07] transition-colors"
+              :class="Number(item.current_stock) <= 0 || item.is_low_stock
+                ? 'border-rose-400/35 hover:border-rose-400/60'
+                : 'border-white/15 hover:border-white/30'"
+            >
+              <!-- Item Name & Clean Status -->
+              <div class="min-w-0 space-y-2">
+                <h3 class="font-alegreya text-[18px] sm:text-[19px] text-white truncate leading-snug">
+                  {{ item.item_name }}
+                </h3>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] leading-none font-medium tracking-[0.04em] border"
+                    :class="Number(item.current_stock) <= 0 || item.is_low_stock
+                      ? 'bg-rose-500/25 border-rose-400/60 text-rose-100'
+                      : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'"
+                  >
+                    <span
+                      class="w-1.5 h-1.5 rounded-full flex-shrink-0"
+                      :class="Number(item.current_stock) <= 0 || item.is_low_stock ? 'bg-rose-400' : 'bg-emerald-400'"
+                    ></span>
+                    <span>{{ Number(item.current_stock) <= 0 ? 'Out of Stock' : item.is_low_stock ? 'Low Stock' : 'Optimal' }}</span>
+                  </span>
+
+                  <span class="text-xs font-sans text-white/65">
+                    {{ item.category }}
+                  </span>
+                </div>
+              </div>
+
+              <!-- Minimal Inline Stock Stepper -->
+              <div class="inline-flex items-center rounded-sm border border-white/25 bg-obsidian-950/80 divide-x divide-white/15 flex-shrink-0">
+                <button
+                  type="button"
+                  :disabled="Number(item.current_stock) === 0"
+                  :aria-label="`Stock Out for ${item.item_name}`"
+                  @click="openMovement(item, 'stock_out')"
+                  class="w-9 h-10 inline-flex items-center justify-center text-white/80 hover:bg-white/10 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <Minus class="w-3.5 h-3.5" />
+                </button>
+
+                <button
+                  type="button"
+                  :disabled="role !== 'admin'"
+                  :aria-label="`Quantity for ${item.item_name}: ${item.current_stock}${role === 'admin' ? ', edit quantity' : ''}`"
+                  @click="openMovement(item, 'adjustment')"
+                  class="min-w-[3.5rem] h-10 px-3 inline-flex items-center justify-center font-sans text-sm font-semibold tabular-nums transition-colors disabled:cursor-default focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                  :class="[
+                    role === 'admin' ? 'hover:bg-white/10 cursor-pointer' : '',
+                    Number(item.current_stock) <= 0 || item.is_low_stock ? 'text-rose-200' : 'text-white'
+                  ]"
+                >
+                  {{ item.current_stock }}
+                </button>
+
+                <button
+                  type="button"
+                  :aria-label="`Stock In for ${item.item_name}`"
+                  @click="openMovement(item, 'stock_in')"
+                  class="w-9 h-10 inline-flex items-center justify-center text-white/80 hover:bg-white hover:text-obsidian-950 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+                >
+                  <Plus class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
       </div>
     </main>
 
-    <div v-if="correctionItem" role="dialog" aria-modal="true" aria-labelledby="quantity-correction-title" class="fixed inset-0 z-50 bg-obsidian-950/90 flex items-center justify-center p-4" @keydown.esc="!correctionBusy && (correctionItem = null)">
-      <form @submit.prevent="correctQuantity" class="w-full max-w-md p-6 bg-obsidian-900 border border-ivory/20 space-y-4">
-        <h2 id="quantity-correction-title" class="font-bacasime text-2xl">{{ movementType === 'adjustment' ? 'Quantity' : movementType === 'stock_in' ? 'Stock In' : 'Stock Out' }}</h2>
-        <p class="text-sm text-ivory/75">{{ correctionItem.item_name }}</p>
-        <label class="block text-sm">{{ movementType === 'adjustment' ? 'Available quantity' : 'Quantity' }}<input v-model="correctionQuantity" type="number" :min="movementType === 'adjustment' ? 0 : 1" max="2147483647" step="1" required class="block w-full mt-2 bg-obsidian-950 border border-ivory/25 p-3 text-base" /></label>
-        <p v-if="movementError" role="alert" class="text-sm text-rose-300">{{ movementError }}</p>
-        <div class="flex gap-3">
-          <button type="submit" :disabled="correctionBusy" class="min-h-11 flex-1 bg-ivory text-obsidian-950 p-3 text-sm disabled:opacity-50 inline-flex justify-center items-center gap-2"><Loader2 v-if="correctionBusy" class="w-4 h-4 animate-spin" />{{ correctionBusy ? 'Saving…' : 'Save' }}</button>
-          <button aria-label="Close" type="button" :disabled="correctionBusy" @click="correctionItem = null" class="min-h-11 flex-1 border border-ivory/30 p-3 text-sm disabled:opacity-50">Cancel</button>
+    <!-- Quantity Adjustment / Stock Movement Modal -->
+    <div
+      v-if="correctionItem"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="quantity-correction-title"
+      class="fixed inset-0 z-50 bg-obsidian-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+      @keydown.esc="!correctionBusy && (correctionItem = null)"
+      @click.self="!correctionBusy && (correctionItem = null)"
+    >
+      <form @submit.prevent="correctQuantity" class="w-full max-w-md rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
+
+        <div class="px-6 py-4 border-b border-white/15 flex items-center justify-between gap-4">
+          <h2 id="quantity-correction-title" class="font-bacasime text-xl tracking-[0.08em] text-white leading-none">
+            {{ movementType === 'adjustment' ? 'Adjust Quantity' : movementType === 'stock_in' ? 'Stock In' : 'Stock Out' }}
+          </h2>
+          <button
+            type="button"
+            aria-label="Close"
+            :disabled="correctionBusy"
+            @click="correctionItem = null"
+            class="text-white/60 hover:text-white p-1 -mr-1 disabled:opacity-40 transition-colors"
+          >
+            <X class="w-4 h-4" />
+          </button>
+        </div>
+
+        <div class="p-6 space-y-5">
+          <p class="font-alegreya text-lg text-white leading-snug">{{ correctionItem.item_name }}</p>
+
+          <div>
+            <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-2">
+              {{ movementType === 'adjustment' ? 'Available quantity' : movementType === 'stock_in' ? 'Quantity to add' : 'Quantity to remove' }}
+            </label>
+            <input
+              v-model="correctionQuantity"
+              type="number"
+              :min="movementType === 'adjustment' ? 0 : 1"
+              max="2147483647"
+              step="1"
+              required
+              class="block w-full rounded-sm bg-obsidian-950/90 border border-white/20 px-3.5 py-2.5 text-base font-mono text-white focus:border-white/70 focus:outline-none transition-colors"
+            />
+          </div>
+
+          <p v-if="movementError" role="alert" class="p-3 rounded-sm bg-rose-950/60 border border-rose-400/45 text-xs text-rose-100">
+            {{ movementError }}
+          </p>
+
+          <div class="pt-4 border-t border-white/15 flex items-center justify-end gap-2.5">
+            <button
+              aria-label="Close"
+              type="button"
+              :disabled="correctionBusy"
+              @click="correctionItem = null"
+              class="px-4 py-2 rounded-sm font-sans text-[10px] uppercase tracking-[0.18em] text-white/70 hover:text-white disabled:opacity-50 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="correctionBusy"
+              class="px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-200 disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
+            >
+              <Loader2 v-if="correctionBusy" class="w-3.5 h-3.5 animate-spin" />
+              <span>{{ correctionBusy ? 'Saving…' : 'Save' }}</span>
+            </button>
+          </div>
         </div>
       </form>
     </div>
