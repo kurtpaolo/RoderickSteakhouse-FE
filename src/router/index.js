@@ -8,6 +8,7 @@ import ReserveView from '../views/ReserveView.vue'
 import MyBookingsView from '../views/MyBookingsView.vue'
 import AdminLoginView from '../views/admin/AdminLoginView.vue'
 import AdminBookingsView from '../views/admin/AdminBookingsView.vue'
+import AdminTablesView from '../views/admin/AdminTablesView.vue'
 import AdminMenuView from '../views/admin/AdminMenuView.vue'
 import AdminInventoryView from '../views/admin/AdminInventoryView.vue'
 import { useAuth } from '../composables/useAuth'
@@ -58,6 +59,12 @@ const routes = [
     path: '/admin/bookings',
     name: 'admin-bookings',
     component: AdminBookingsView,
+    meta: { isAdminArea: true, requiresAdmin: true },
+  },
+  {
+    path: '/admin/tables',
+    name: 'admin-tables',
+    component: AdminTablesView,
     meta: { isAdminArea: true, requiresAdmin: true },
   },
   {
@@ -113,7 +120,7 @@ router.beforeEach(async (to) => {
     }
   }
 
-  if (role.value === 'staff' && to.path === '/admin/bookings') return '/admin/inventory'
+  if (role.value === 'staff' && ['admin-bookings', 'admin-tables'].includes(to.name)) return '/admin/inventory'
 
   if (to.meta.requiresAdmin && (!isAuthenticated.value || !isStaffOrAdmin.value)) {
     return { path: '/admin/login' }

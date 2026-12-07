@@ -2,11 +2,11 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../../composables/useAuth'
-import { User, LogOut, Settings, Shield } from 'lucide-vue-next'
+import { User, LogOut, Settings, Shield, Loader2 } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
-const { user, isAuthenticated, isStaffOrAdmin, logout } = useAuth()
+const { user, isAuthenticated, isStaffOrAdmin, logout, isSigningOut } = useAuth()
 
 const emit = defineEmits(['open-reserve', 'open-auth', 'open-settings'])
 
@@ -14,8 +14,11 @@ const isDropdownOpen = ref(false)
 const dropdownRef = ref(null)
 
 const handleLogout = async () => {
-  isDropdownOpen.value = false
-  await logout()
+  try {
+    await logout()
+  } finally {
+    isDropdownOpen.value = false
+  }
 }
 
 const handleGoAdmin = () => {
@@ -173,11 +176,13 @@ const navigateTo = (path) => {
 
               <button
                 type="button"
-                @click="handleLogout"
-                class="w-full px-4 py-2.5 text-left font-sans text-[10px] uppercase tracking-[0.2em] text-rose-300 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors"
+                :disabled="isSigningOut" @click="handleLogout"
+                class="w-full px-4 py-2.5 text-left font-sans text-[10px] uppercase tracking-[0.2em] text-rose-300 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors disabled:opacity-50"
+                :aria-busy="isSigningOut"
               >
-                <LogOut class="w-3.5 h-3.5" />
-                <span>Log Out</span>
+                <Loader2 v-if="isSigningOut" class="w-3.5 h-3.5 animate-spin" />
+                <LogOut v-else class="w-3.5 h-3.5" />
+                <span>{{ isSigningOut ? 'Signing out...' : 'Log Out' }}</span>
               </button>
             </div>
           </div>

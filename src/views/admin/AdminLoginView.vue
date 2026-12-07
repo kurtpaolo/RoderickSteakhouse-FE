@@ -159,9 +159,10 @@ const handleAdminLogin = async () => {
             type="submit"
             :disabled="isSubmitting"
             class="w-full py-3 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] font-semibold tracking-[0.24em] uppercase hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+            :aria-busy="isSubmitting"
           >
             <Loader2 v-if="isSubmitting" class="w-4 h-4 animate-spin" />
-            <span>{{ isSubmitting ? 'Verifying Access...' : 'Enter Operations Console' }}</span>
+            <span>{{ isSubmitting ? 'Signing in...' : 'Enter Operations Console' }}</span>
             <ArrowRight v-if="!isSubmitting" class="w-4 h-4" />
           </button>
         </form>

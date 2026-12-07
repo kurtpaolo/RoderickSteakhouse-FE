@@ -1,5 +1,5 @@
 <script setup>
-import { X, User, Shield, Mail, Phone, LogOut } from 'lucide-vue-next'
+import { X, User, Shield, Mail, Phone, LogOut, Loader2 } from 'lucide-vue-next'
 import { useRouter } from 'vue-router'
 import { useAuth } from '../../composables/useAuth'
 
@@ -9,7 +9,7 @@ defineProps({
 
 const emit = defineEmits(['close'])
 const router = useRouter()
-const { user, profile, role, displayName, isStaffOrAdmin, logout } = useAuth()
+const { user, profile, role, displayName, isStaffOrAdmin, logout, isSigningOut } = useAuth()
 
 const goToAdmin = () => {
   emit('close')
@@ -111,11 +111,13 @@ const handleLogout = async () => {
 
           <button
             type="button"
-            @click="handleLogout"
-            class="w-full sm:w-auto ml-auto px-4 py-2.5 rounded-sm border border-rose-400/45 bg-rose-500/10 text-rose-200 text-[10px] font-sans font-medium tracking-[0.2em] uppercase hover:bg-rose-500/20 hover:border-rose-400 transition-colors inline-flex items-center justify-center gap-1.5"
+            :disabled="isSigningOut" @click="handleLogout"
+            class="w-full sm:w-auto ml-auto px-4 py-2.5 rounded-sm border border-rose-400/45 bg-rose-500/10 text-rose-200 text-[10px] font-sans font-medium tracking-[0.2em] uppercase hover:bg-rose-500/20 hover:border-rose-400 transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+            :aria-busy="isSigningOut"
           >
-            <LogOut class="w-3.5 h-3.5" />
-            <span>Log Out</span>
+            <Loader2 v-if="isSigningOut" class="w-3.5 h-3.5 animate-spin" />
+            <LogOut v-else class="w-3.5 h-3.5" />
+            <span>{{ isSigningOut ? 'Signing out...' : 'Log Out' }}</span>
           </button>
         </div>
       </div>

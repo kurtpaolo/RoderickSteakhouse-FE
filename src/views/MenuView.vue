@@ -1,4 +1,6 @@
 <script setup>
+import { menuGroups } from '../utils/skeletonLayout'
+import DishPhoto from '../components/ui/DishPhoto.vue'
 import { ref, computed, watch, onMounted } from 'vue'
 import { Wine, UtensilsCrossed } from 'lucide-vue-next'
 import { usePublicData } from '../composables/usePublicData'
@@ -49,6 +51,9 @@ const groupedCategories = computed(() => {
     .filter(group => group.items.length > 0)
 })
 
+const loadingMenu = computed(() => isLoading.value && !groupedCategories.value.length)
+const visibleGroups = computed(() => loadingMenu.value ? menuGroups : groupedCategories.value)
+
 const markBroken = (id) => {
   brokenImages.value = { ...brokenImages.value, [id]: true }
 }
@@ -94,12 +99,12 @@ const scrollToCategory = (catId) => {
     </section>
 
     <div
-      v-if="groupedCategories.length > 1"
+      v-if="visibleGroups.length > 1" :class="{ 'skeleton-layout': loadingMenu }" :inert="loadingMenu"
       class="sticky top-16 sm:top-20 z-30 bg-obsidian-950/90 backdrop-blur-md border-y border-white/15 py-3 px-5 sm:px-10"
     >
       <div class="max-w-5xl mx-auto flex items-center justify-center flex-wrap gap-6 sm:gap-10">
         <button
-          v-for="group in groupedCategories"
+          data-skeleton-box v-for="group in visibleGroups"
           :key="group.id"
           type="button"
           @click="scrollToCategory(group.id)"
@@ -115,29 +120,9 @@ const scrollToCategory = (catId) => {
 
     <!-- Menu Body -->
     <section class="pt-14 sm:pt-16 pb-24 px-5 sm:px-10 lg:px-14 max-w-[1440px] mx-auto">
-      <!-- Loading Skeleton -->
-      <div v-if="isLoading" class="space-y-16">
-        <div class="text-center space-y-3 animate-pulse">
-          <div class="h-3 w-24 bg-white/10 rounded mx-auto"></div>
-          <div class="h-10 w-44 bg-white/10 rounded mx-auto"></div>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-8">
-          <div v-for="n in 6" :key="n" class="flex items-start gap-5 animate-pulse">
-            <div class="w-40 h-40 sm:w-52 sm:h-52 lg:w-60 lg:h-60 rounded-sm bg-white/10 flex-shrink-0"></div>
-            <div class="flex-1 space-y-2.5 pt-1">
-              <div class="flex justify-between gap-4">
-                <div class="h-5 w-40 bg-white/10 rounded"></div>
-                <div class="h-5 w-16 bg-white/10 rounded"></div>
-              </div>
-              <div class="h-3 w-full bg-white/10 rounded"></div>
-              <div class="h-3 w-4/5 bg-white/10 rounded"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-
       <!-- Error State -->
-      <div v-else-if="errorMessage" class="text-center py-20 space-y-4">
+      <p v-if="loadingMenu" role="status" class="sr-only">Loading menu</p>
+      <div v-if="errorMessage && !loadingMenu" class="text-center py-20 space-y-4">
         <p class="font-alegreya text-base text-rose-300">{{ errorMessage }}</p>
         <button
           type="button"
@@ -149,15 +134,15 @@ const scrollToCategory = (catId) => {
       </div>
 
       <!-- Empty State -->
-      <div v-else-if="groupedCategories.length === 0" class="py-20 flex flex-col items-center justify-center gap-3 text-center">
+      <div v-else-if="visibleGroups.length === 0" class="py-20 flex flex-col items-center justify-center gap-3 text-center">
         <UtensilsCrossed class="w-7 h-7 text-white/50" />
         <span class="font-alegreya text-base text-white/75">No dishes currently available on the menu.</span>
       </div>
 
       <!-- Single-Page Categorized Menu -->
-      <div v-else class="space-y-20 sm:space-y-24">
+      <div v-else :class="{ 'skeleton-layout': loadingMenu }" :inert="loadingMenu" class="space-y-20 sm:space-y-24">
         <div
-          v-for="(group, index) in groupedCategories"
+          v-for="(group, index) in visibleGroups"
           :key="group.id"
           :id="`menu-cat-${group.id}`"
           class="scroll-mt-36"
@@ -178,7 +163,7 @@ const scrollToCategory = (catId) => {
             </div>
 
             <h2 class="font-bacasime text-4xl sm:text-5xl text-white tracking-[0.02em] leading-none">
-              {{ group.name }}
+              <span data-skeleton-text>{{ group.name }}</span>
             </h2>
           </div>
 
@@ -196,7 +181,7 @@ const scrollToCategory = (catId) => {
             >
               <!-- Large Dish Thumbnail -->
               <div class="w-40 h-40 sm:w-52 sm:h-52 lg:w-60 lg:h-60 rounded-sm overflow-hidden bg-obsidian-900 border border-white/20 flex-shrink-0 flex items-center justify-center">
-                <img
+                <DishPhoto :key="item.image_url" icon-class="w-5 h-5 text-white/35"
                   v-if="item.image_url && !brokenImages[item.id]"
                   :src="item.image_url"
                   :alt="item.name"
@@ -204,22 +189,22 @@ const scrollToCategory = (catId) => {
                   class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                 />
-                <UtensilsCrossed v-else class="w-5 h-5 text-white/35" />
+                <UtensilsCrossed v-else :class="{ 'cutlery-loading': loadingMenu }" class="w-5 h-5 text-white/35" />
               </div>
 
               <!-- Dish Details -->
               <div class="flex-1 min-w-0 pt-0.5">
                 <div class="flex items-baseline justify-between gap-4">
                   <h3 class="font-alegreya font-medium text-lg sm:text-[19px] text-white group-hover:text-brass-200 transition-colors leading-snug">
-                    {{ item.name }}
+                    <span data-skeleton-text>{{ item.name }}</span>
                   </h3>
                   <span class="font-alegreya font-medium text-base sm:text-lg text-white tabular-nums whitespace-nowrap">
-                    ₱{{ Number(item.price).toLocaleString() }}
+                    <span data-skeleton-text>₱{{ Number(item.price).toLocaleString() }}</span>
                   </span>
                 </div>
 
                 <p class="mt-1.5 font-alegreya text-sm sm:text-[15px] text-white/75 leading-relaxed line-clamp-3">
-                  {{ item.description }}
+                  <span data-skeleton-text>{{ item.description }}</span>
                 </p>
 
                 <div class="mt-3.5 flex items-center justify-between gap-3">
@@ -239,7 +224,7 @@ const scrollToCategory = (catId) => {
                   </span>
                   <span v-else></span>
 
-                  <button
+                  <button data-skeleton-box
                     type="button"
                     :disabled="isSoldOut(item)"
                     @click="emit('open-reserve', item.id)"

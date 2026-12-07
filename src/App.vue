@@ -1,5 +1,6 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import LoadingPlaceholder from './components/ui/LoadingPlaceholder.vue'
+import { provide, ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Navbar from './components/layout/Navbar.vue'
 import Footer from './components/layout/Footer.vue'
@@ -8,28 +9,35 @@ import AccountSettingsModal from './components/auth/AccountSettingsModal.vue'
 import ReceiptModal from './components/ui/ReceiptModal.vue'
 import BackToTopButton from './components/ui/BackToTopButton.vue'
 import { useAuth } from './composables/useAuth'
-import api from './composables/useApi'
 import { usePublicData } from './composables/usePublicData'
 
 const route = useRoute()
 const router = useRouter()
-const { isAuthenticated, fetchMe } = useAuth()
+const { isAuthenticated, fetchMe, isSigningOut, user } = useAuth()
 const { loadBootstrap } = usePublicData()
 
 const isAdminArea = computed(() => Boolean(route.meta.isAdminArea))
 
 const isAuthOpen = ref(false)
 const isSettingsOpen = ref(false)
-const isReceiptOpen = ref(false)
-const activeReceipt = ref(null)
+const receiptBooking = ref(null)
+const loadingReceipt = ref(null)
+provide('loadingReceipt', loadingReceipt)
+const openReceipt = booking => {
+  receiptBooking.value = booking
+  loadingReceipt.value = booking.reservation_code
+}
+const closeReceipt = () => {
+  receiptBooking.value = loadingReceipt.value = null
+}
+watch([() => route.fullPath, () => user.value?.id], closeReceipt)
 const pendingReserveTarget = ref(null)
 
 let publicRefreshTimer
 const handleSignedOut = () => {
   isAuthOpen.value = false
   isSettingsOpen.value = false
-  isReceiptOpen.value = false
-  activeReceipt.value = null
+  closeReceipt()
   pendingReserveTarget.value = null
   router.replace('/').then(() => window.scrollTo({ top: 0, behavior: 'instant' }))
 }
@@ -73,18 +81,10 @@ const handleLoginSuccess = () => {
   }
 }
 
-const handleBookingConfirmed = (newBooking) => {
-  activeReceipt.value = newBooking
-}
-
 const handleOpenMyBookings = () => {
   router.push('/my-bookings')
 }
 
-const handleViewReceipt = async (booking) => {
-  activeReceipt.value = (await api.get(`/reservations/${booking.reservation_code}`)).data.data
-  isReceiptOpen.value = true
-}
 </script>
 
 <template>
@@ -96,13 +96,12 @@ const handleViewReceipt = async (booking) => {
       @open-settings="isSettingsOpen = true"
     />
 
-    <main class="flex-1">
+    <main class="page-stage flex-1">
       <router-view
         @open-reserve="handleOpenReserve"
         @open-auth="handleOpenAuth"
         @view-bookings="handleOpenMyBookings"
-        @view-receipt="handleViewReceipt"
-        @confirmed="handleBookingConfirmed"
+        @view-receipt="openReceipt"
       />
     </main>
 
@@ -124,11 +123,13 @@ const handleViewReceipt = async (booking) => {
     />
 
     <ReceiptModal
-      :is-open="isReceiptOpen"
-      :receipt="activeReceipt"
-      @close="isReceiptOpen = false"
+      v-if="receiptBooking" :key="receiptBooking.reservation_code" :booking="receiptBooking"
+      @loading="loadingReceipt = $event ? receiptBooking.reservation_code : null" @close="closeReceipt"
     />
 
+    <div v-if="isSigningOut" class="fixed inset-0 z-[100] grid place-items-center bg-obsidian-950/80">
+      <LoadingPlaceholder label="Signing out" class="w-48 bg-obsidian-900 border border-ivory/20" />
+    </div>
     <BackToTopButton />
   </div>
 </template>

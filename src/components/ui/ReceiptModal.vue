@@ -1,26 +1,47 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
+import { reviewLabel, activityLabel, bookingDecision } from '../../utils/bookingReview'
+import api from '../../composables/useApi'
 import { X } from 'lucide-vue-next'
 
 const props = defineProps({
-  isOpen: Boolean,
-  receipt: Object,
+  booking: { type: Object, required: true },
 })
-const emit = defineEmits(['close'])
+const emit = defineEmits(['close','loading'])
+
+const receipt = ref(props.booking)
+const isLoading = ref(true)
+const loadError = ref('')
+const controller = new AbortController()
+const loadReceipt = async () => {
+  isLoading.value = true
+  emit('loading', true)
+  loadError.value = ''
+  try {
+    const response = await api.get('/reservations/' + props.booking.reservation_code, { signal: controller.signal })
+    if (!response.data?.data?.reservation_code) throw new Error('Missing receipt')
+    receipt.value = response.data.data
+  } catch {
+    if (!controller.signal.aborted) loadError.value = 'Unable to load this receipt. Please try again.'
+  } finally {
+    if (!controller.signal.aborted) {
+      isLoading.value = false
+      emit('loading', false)
+    }
+  }
+}
+onMounted(loadReceipt)
+onBeforeUnmount(() => controller.abort())
 
 const showAllItems = ref(false)
 const RECEIPT_PREVIEW_LIMIT = 4
 
 const latestPayment = computed(() => {
-  return [...(props.receipt?.payments || [])].filter(p => p.receipt_number).sort((a,b) => b.id-a.id)[0] || null
-})
-
-watch(() => [props.isOpen, props.receipt?.id], () => {
-  showAllItems.value = false
+  return [...(receipt.value?.payments || [])].filter(p => p.receipt_number).sort((a,b) => b.id-a.id)[0] || null
 })
 
 const issuedDateDisplay = computed(() => {
-  const raw = latestPayment.value?.verified_at || props.receipt?.created_at
+  const raw = latestPayment.value?.verified_at || receipt.value?.created_at
   if (!raw) return 'Pending'
   return new Date(raw).toLocaleString()
 })
@@ -31,8 +52,13 @@ const handlePrint = () => {
 </script>
 
 <template>
-  <div v-if="isOpen && receipt" role="dialog" aria-modal="true" aria-label="Reservation payment acknowledgement" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85" @click="emit('close')">
-    <div
+  <div role="dialog" aria-modal="true" :aria-label="latestPayment ? 'Restaurant receipt' : 'Booking summary'" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85" @click="emit('close')">
+    <div v-if="loadError" @click.stop class="w-full max-w-sm bg-obsidian-900 border border-ivory/20 p-5">
+      <p role="alert">{{ loadError }}</p>
+      <button type="button" @click="loadReceipt" class="mt-4 mr-3 border px-3 py-2">Try again</button>
+      <button type="button" @click="emit('close')" class="mt-4 border px-3 py-2">Close</button>
+    </div>
+    <div v-else
       class="receipt-paper relative w-full max-w-lg bg-ivory text-obsidian-950 shadow-2xl p-6 sm:p-7 border border-obsidian-950/20 overflow-hidden max-h-[90vh] overflow-y-auto"
       @click.stop
     >
@@ -40,11 +66,11 @@ const handlePrint = () => {
 
       <div class="flex items-center justify-between pb-3 border-b border-obsidian-950/10 no-print">
         <span class="text-[10px] font-mono uppercase tracking-widest text-obsidian-950/60 font-semibold">
-          Reservation Payment Acknowledgement
+          {{ latestPayment ? 'Restaurant payment receipt' : 'Booking summary' }}
         </span>
         <div class="flex items-center gap-2">
           <button
-            @click="handlePrint"
+            :disabled="isLoading" @click="handlePrint"
             class="px-3 py-1 rounded bg-obsidian-950 text-ivory text-xs font-semibold hover:bg-obsidian-800 transition-colors flex items-center gap-1"
           >
             Print Slip
@@ -58,7 +84,8 @@ const handlePrint = () => {
         </div>
       </div>
 
-      <div class="pt-4 space-y-4">
+      <p v-if="isLoading" role="status" class="sr-only">Loading booking document</p>
+      <div :class="{ 'skeleton-layout': isLoading }" :inert="isLoading" class="pt-4 space-y-4">
         <div class="text-center space-y-0.5">
           <h2 class="font-cinzel text-xl font-bold tracking-widest text-obsidian-950">
             RODERICK STEAK HOUSE
@@ -72,17 +99,17 @@ const handlePrint = () => {
         </div>
 
         <div class="border-t border-b border-dashed border-obsidian-950/20 py-2.5 space-y-1.5 text-xs font-mono">
-          <div class="flex justify-between">
-            <span class="text-obsidian-950/70">Receipt No:</span>
-            <span class="font-bold text-obsidian-950">{{ latestPayment?.receipt_number || 'Pending Verification' }}</span>
+          <div v-if="latestPayment" class="flex flex-wrap justify-between gap-x-3">
+            <span class="text-obsidian-950/70">Restaurant receipt number</span>
+            <span class="font-bold text-obsidian-950"><span data-skeleton-text>{{ latestPayment.receipt_number }}</span></span>
           </div>
           <div class="flex justify-between">
             <span class="text-obsidian-950/70">Reservation Code:</span>
             <span class="font-bold text-obsidian-950">{{ receipt.reservation_code }}</span>
           </div>
           <div class="flex justify-between">
-            <span class="text-obsidian-950/70">Issued Date:</span>
-            <span>{{ issuedDateDisplay }}</span>
+            <span class="text-obsidian-950/70">{{ latestPayment?.verified_at ? 'Receipt issued' : 'Booking submitted' }}</span>
+            <span><span data-skeleton-text>{{ issuedDateDisplay }}</span></span>
           </div>
           <div class="flex justify-between">
             <span class="text-obsidian-950/70">Guest Name:</span>
@@ -151,24 +178,20 @@ const handlePrint = () => {
         <div class="space-y-1.5 pt-2 border-t border-obsidian-950/15">
           <div class="flex justify-between text-xs">
             <span class="text-obsidian-950/80">Table Reservation Charge:</span>
-            <span class="font-mono font-bold">₱{{ Number(receipt.table_deposit_amount || 0).toLocaleString() }}</span>
+            <span class="font-mono font-bold"><span data-skeleton-text>₱{{ Number(receipt.table_deposit_amount || 0).toLocaleString() }}</span></span>
           </div>
           <div v-if="Number(receipt.meal_deposit_amount) > 0" class="flex justify-between text-xs">
             <span class="text-obsidian-950/80">Food Preorder Charge:</span>
-            <span class="font-mono font-bold">₱{{ Number(receipt.meal_deposit_amount).toLocaleString() }}</span>
+            <span class="font-mono font-bold"><span data-skeleton-text>₱{{ Number(receipt.meal_deposit_amount).toLocaleString() }}</span></span>
           </div>
           <div v-if="latestPayment" class="flex justify-between text-xs text-obsidian-950/60 font-mono">
             <span>Payment Channel:</span>
             <span class="uppercase">{{ latestPayment.payment_method }}</span>
           </div>
-          <div v-if="latestPayment?.payment_reference_no" class="flex justify-between text-xs text-obsidian-950/60 font-mono">
-            <span>Reference ID:</span>
-            <span>{{ latestPayment.payment_reference_no }}</span>
-          </div>
 
           <div class="flex justify-between text-sm font-bold pt-2 border-t border-dashed border-obsidian-950/20 text-obsidian-950">
             <span>TOTAL AMOUNT:</span>
-            <span class="font-mono text-base text-brass-800">₱{{ Number(receipt.total_amount || 0).toLocaleString() }}</span>
+            <span class="font-mono text-base text-brass-800"><span data-skeleton-text>₱{{ Number(receipt.total_amount || 0).toLocaleString() }}</span></span>
           </div>
         </div>
 
@@ -180,8 +203,8 @@ const handlePrint = () => {
           <div v-if="Number(receipt.payment_summary.overpayment) > 0">Overpayment awaiting reconciliation: ₱{{ Number(receipt.payment_summary.overpayment).toFixed(2) }}</div>
         </div>
         <div class="text-center pt-1 text-[10px] text-obsidian-950/50 space-y-0.5">
-          <p class="font-semibold text-obsidian-950/70">Status: {{ receipt.status }}</p>
-          <p>Present this reservation code or receipt slip upon arrival.</p>
+          <p class="font-semibold text-obsidian-950/70">{{ activityLabel(receipt) }} · {{ reviewLabel(receipt) || bookingDecision(receipt) }}</p>
+          <p>Present your reservation code upon arrival.</p>
         </div>
       </div>
     </div>
@@ -227,6 +250,7 @@ const handlePrint = () => {
 </template>
 
 <style>
+.receipt-paper { --skeleton-base: #d6d3cf; --skeleton-light: #e5e3e0; }
 @media print {
   body * { visibility: hidden; }
   .receipt-paper, .receipt-paper * { visibility: visible; }

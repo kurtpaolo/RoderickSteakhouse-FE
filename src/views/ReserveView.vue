@@ -1,10 +1,12 @@
 <script setup>
+import { dishRows, menuGroups, slotRows, zoneRows } from '../utils/skeletonLayout'
+import DishPhoto from '../components/ui/DishPhoto.vue'
 import { ref, computed, watch, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Loader2, Calendar, Users, UtensilsCrossed, ShieldCheck, CheckCircle2, ArrowLeft, Plus, Minus, Trash2, X } from 'lucide-vue-next'
+import { Calendar, Users, UtensilsCrossed, ShieldCheck, CheckCircle2, ArrowLeft, Plus, Minus, Trash2, X, Loader2 } from 'lucide-vue-next'
 import api from '../composables/useApi'
 import { reservationPricing } from '../utils/reservationPricing'
-import { restaurantDate } from '../utils/restaurantDate'
+import { bookingDateError, useBookingDates } from '../composables/useBookingDates'
 import { useAuth } from '../composables/useAuth'
 import { usePublicData } from '../composables/usePublicData'
 import { prepareImageForUpload } from '../utils/imageUpload'
@@ -18,7 +20,7 @@ const emit = defineEmits(['open-auth', 'view-bookings', 'confirmed'])
 
 const route = useRoute()
 const router = useRouter()
-const { isAuthenticated, isStaffOrAdmin, role, logout } = useAuth()
+const { isAuthenticated, isStaffOrAdmin, role, logout, isSigningOut } = useAuth()
 const { categories, diningAreas, menuItems, menuLoaded, areasLoaded, loadBootstrap } = usePublicData()
 
 // 4-step onboarding: 1 = Table & Schedule, 2 = Food (Optional), 3 = Payment, 4 = Confirmation
@@ -33,10 +35,7 @@ const isPreparingProof = ref(false)
 const errorMessage = ref('')
 const fieldErrors = ref({})
 const createdBooking = ref(null)
-const heldBooking = ref(null)
-const preparingHold = ref(false)
-const actualPaymentAmount = ref('')
-const holdKey = ref(crypto.randomUUID())
+const checkingCheckout = ref(false)
 const submissionKey = ref(crypto.randomUUID())
 const waitingForAuthToSubmit = ref(false)
 
@@ -47,10 +46,12 @@ const clearFieldError = (field) => {
 }
 
 // Step 1 state: local calendar date (avoids UTC midnight date shift in UTC+8)
-const todayStr = restaurantDate()
+const { tomorrowStr, maxDateStr, refreshBookingDates } = useBookingDates()
 const selectedAreaId = ref(null)
-const selectedDate = ref(todayStr)
+const selectedDate = ref(tomorrowStr.value)
 const selectedSlot = ref('')
+const dateIssue = computed(() => bookingDateError(selectedDate.value, tomorrowStr.value, maxDateStr.value))
+const diningDateMessage = computed(() => dateIssue.value || fieldErrors.value.reservation_date)
 const guestCount = ref(null)
 const specialRequests = ref('')
 const SPECIAL_REQUESTS_LIMIT = 140
@@ -80,6 +81,7 @@ const showAllSummaryItems = ref(false)
 const SUMMARY_PREVIEW_LIMIT = 4
 const activeCategoryFilter = ref(null)
 const isLoadingMenu = ref(false)
+const loadingDishList = computed(() => isLoadingMenu.value && !menuItems.value.length)
 const brokenDishImages = ref({})
 
 const markBrokenDish = (dish) => {
@@ -201,7 +203,6 @@ const adjustQuantity = (entry, delta) => {
 // Step 3 state: payment
 const paymentMethod = ref('gcash')
 const paymentMethodNotice = ref('')
-const paymentReferenceNo = ref('')
 const proofFile = ref(null)
 const proofPreviewUrl = ref(null)
 const proofPreviewIsPdf = ref(false)
@@ -269,8 +270,8 @@ const ensureMenuLoaded = async (force = false) => {
 }
 
 const loadInitialData = async () => {
-  if (!menuLoaded.value || !areasLoaded.value || menuItems.value.length === 0) {
-    isLoadingInit.value = !areasLoaded.value
+  {
+    isLoadingInit.value = !areasLoaded.value && !diningAreas.value.length
     errorMessage.value = ''
     try {
       await loadBootstrap(!menuLoaded.value || !areasLoaded.value || menuItems.value.length === 0)
@@ -286,7 +287,7 @@ const loadInitialData = async () => {
 let slotRequestVersion = 0
 const checkSlots = async () => {
   const requestVersion = ++slotRequestVersion
-  if (!selectedAreaId.value || !selectedDate.value || !guestCount.value) {
+  if (!selectedAreaId.value || !selectedDate.value || selectedDate.value < restaurantMinimum() || selectedDate.value > maxDateStr.value || !guestCount.value) {
     availabilitySlots.value = []
     selectedSlot.value = ''
     isCheckingSlots.value = false
@@ -304,13 +305,13 @@ const checkSlots = async () => {
         guest_count: guestCount.value,
       },
     })
-    if (requestVersion !== slotRequestVersion) return
+    if (requestVersion !== slotRequestVersion || currentStep.value !== 1) return
     availabilitySlots.value = response.data.data.slots || []
     if (!availabilitySlots.value.some(s => s.time_slot === selectedSlot.value && s.is_available)) {
       selectedSlot.value = ''
     }
   } catch (err) {
-    if (requestVersion !== slotRequestVersion) return
+    if (requestVersion !== slotRequestVersion || currentStep.value !== 1) return
     availabilitySlots.value = []
     selectedSlot.value = ''
     slotError.value = err?.response?.data?.message || 'Unable to check table availability right now.'
@@ -319,7 +320,13 @@ const checkSlots = async () => {
   }
 }
 
+const refreshPublicAvailability = async () => {
+  if (currentStep.value !== 1) return
+  try { await loadBootstrap(true); if (currentStep.value === 1) await checkSlots() } catch { slotError.value = 'Unable to refresh availability. Try again before booking.' }
+}
+
 onMounted(() => {
+  window.addEventListener('focus', refreshPublicAvailability)
   loadInitialData()
   if (!isAuthenticated.value) {
     emit('open-auth')
@@ -327,6 +334,7 @@ onMounted(() => {
 })
 
 onBeforeUnmount(() => {
+  window.removeEventListener('focus', refreshPublicAvailability)
   setProofPreview(null)
 })
 
@@ -343,7 +351,8 @@ watch(() => route.query.dish, () => {
 
 watch([selectedAreaId, selectedDate, guestCount, selectedSlot, selectedItems, proofFile], () => { submissionKey.value = crypto.randomUUID() }, { deep: true })
 
-watch([selectedAreaId, selectedDate, guestCount], () => {
+watch([selectedAreaId, selectedDate, guestCount, tomorrowStr, maxDateStr], () => {
+  clearFieldError('time_slot')
   selectedSlot.value = ''
   checkSlots()
 })
@@ -402,10 +411,10 @@ const mealTotalAmount = computed(() => {
   return selectedItems.value.reduce((sum, item) => sum + (Number(item.price) * Number(item.quantity || 1)), 0)
 })
 
-const mealDepositAmount = computed(() => heldBooking.value ? Number(heldBooking.value.meal_deposit_amount) : reservationPricing(mealTotalAmount.value, requiredDeposit.value).additionalPreorder)
+const mealDepositAmount = computed(() => reservationPricing(mealTotalAmount.value, requiredDeposit.value).additionalPreorder)
 
 const totalInitialPayment = computed(() => {
-  return heldBooking.value ? Number(heldBooking.value.total_amount) : Number(requiredDeposit.value) + Number(mealDepositAmount.value)
+  return Number(requiredDeposit.value) + Number(mealDepositAmount.value)
 })
 
 const selectedSlotDisplay = computed(() => {
@@ -429,13 +438,18 @@ const scrollFormError = async () => {
   scrollToFirstError(formContainerRef.value)
 }
 
+const restaurantMinimum = () => {
+  refreshBookingDates()
+  return tomorrowStr.value
+}
+
 const goToStep2 = async () => {
   fieldErrors.value = {}
   if (!selectedAreaId.value) {
     fieldErrors.value.dining_area_id = 'Please choose a dining zone.'
   }
-  if (!selectedDate.value) {
-    fieldErrors.value.reservation_date = 'Please choose a dining date.'
+  if (!selectedDate.value || selectedDate.value < restaurantMinimum() || selectedDate.value > maxDateStr.value) {
+    fieldErrors.value.reservation_date = 'Choose a date from tomorrow through 90 days ahead (Philippine time).'
   }
   if (!guestCount.value || !isGuestCountSupported(Number(guestCount.value), selectedArea.value || {})) {
     fieldErrors.value.guest_count = 'Please choose a guest count for this dining zone.'
@@ -451,44 +465,63 @@ const goToStep2 = async () => {
   if (menuItems.value.length === 0) {
     ensureMenuLoaded(true)
   }
+  slotRequestVersion++
+  isCheckingSlots.value = false
   currentStep.value = 2
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 const goToStep3 = async () => {
-  if (preparingHold.value) return
+  if (checkingCheckout.value) return
+  if (selectedDate.value < restaurantMinimum() || selectedDate.value > maxDateStr.value) {
+    currentStep.value = 1
+    fieldErrors.value.reservation_date = 'Choose a date from tomorrow through 90 days ahead (Philippine time).'
+    selectedSlot.value = ''
+    return
+  }
   if (!isAuthenticated.value) { emit('open-auth'); return }
-  fieldErrors.value = {}; draftItem.value = null; preparingHold.value = true
+  fieldErrors.value = {}; draftItem.value = null; checkingCheckout.value = true
   try {
-    await loadBootstrap(true)
+    const [availability] = await Promise.all([
+      api.get('/reservations/availability', { params: {
+        date: selectedDate.value, dining_area_id: selectedAreaId.value, guest_count: guestCount.value,
+      } }),
+      loadBootstrap(true),
+    ])
+    if (!availability.data.data.slots.some(slot => slot.time_slot === selectedSlot.value && slot.is_available)) {
+      currentStep.value = 1
+      selectedSlot.value = ''
+      availabilitySlots.value = availability.data.data.slots
+      fieldErrors.value.time_slot = 'Choose an available seating time to continue.'
+      return
+    }
     for (const item of selectedItems.value) {
       const current = getDishById(item.menu_item_id)
       if (!current || !current.is_available || Number(current.stock_remaining) < getDishOrderQuantity(item.menu_item_id)) throw new Error('A selected dish is no longer available. Update your preorder before paying.')
       item.price = Number(current.price)
     }
-    const response = await api.post('/reservations', {
-      hold_only: true, dining_area_id: selectedAreaId.value, reservation_date: selectedDate.value,
-      time_slot: selectedSlot.value, guest_count: guestCount.value, special_requests: specialRequests.value || null,
-      amount: Number(requiredDeposit.value) + Number(mealDepositAmount.value), payment_method: 'gcash',
-      preordered_items: selectedItems.value.map(item => ({ menu_item_id: item.menu_item_id, quantity: item.quantity, cooking_preference: item.cooking_preference || null, special_instructions: item.special_instructions || null })),
-    }, { headers: { 'Idempotency-Key': holdKey.value } })
-    heldBooking.value = response.data.data
-    actualPaymentAmount.value = String(heldBooking.value.total_amount)
     currentStep.value = 3
     window.scrollTo({ top: 0, behavior: 'smooth' })
-  } catch (err) { fieldErrors.value.stock = err?.response?.data?.message || err.message || 'Unable to hold your table. Refresh and try again before paying.' }
-  finally { preparingHold.value = false }
+  } catch (err) {
+    const message = err?.response?.data?.message || err.message || 'Unable to check availability.'
+    if (err?.response?.data?.errors?.time_slot || /table.*available|seating time|time slot/i.test(message)) {
+      currentStep.value = 1
+      selectedSlot.value = ''
+      fieldErrors.value.time_slot = message
+      await checkSlots()
+    } else {
+      fieldErrors.value.stock = message
+    }
+    await scrollFormError()
+  }
+  finally { checkingCheckout.value = false }
 }
 
-const restartCheckout = async () => {
-  preparingHold.value = true
-  try {
-    if (heldBooking.value) await api.post(`/reservations/${heldBooking.value.reservation_code}/release-hold`)
-    heldBooking.value = null; holdKey.value = crypto.randomUUID(); submissionKey.value = crypto.randomUUID()
-    await loadBootstrap(true)
-    currentStep.value = 2
-  } catch (err) { fieldErrors.value.submit = err?.response?.data?.message || 'Unable to release the hold. Check My Bookings before starting again.' }
-  finally { preparingHold.value = false }
+const editCheckout = () => {
+  proofFile.value = null
+  setProofPreview(null)
+  fieldErrors.value = {}
+  currentStep.value = 2
 }
 
 const handleFileChange = async (event) => {
@@ -521,14 +554,13 @@ const handleFileChange = async (event) => {
 }
 
 const handleConfirmPayment = async () => {
+  if (isSubmitting.value || isPreparingProof.value) return
   fieldErrors.value = {}
   if (!isAuthenticated.value) {
     waitingForAuthToSubmit.value = true
     emit('open-auth')
     return
   }
-  if (!paymentReferenceNo.value.trim()) { fieldErrors.value.payment_reference_no = 'Enter the GCash transfer reference.'; await scrollFormError(); return }
-  if (Number(actualPaymentAmount.value) < 0.01) { fieldErrors.value.submit = 'Enter the actual amount transferred.'; await scrollFormError(); return }
   if (!proofFile.value) {
     fieldErrors.value.proof_file = 'Please attach your GCash payment screenshot.'
     await scrollFormError()
@@ -537,15 +569,21 @@ const handleConfirmPayment = async () => {
 
   isSubmitting.value = true
   try {
-    if (!heldBooking.value) throw new Error('Create a table hold before paying.')
     const formData = new FormData()
-    formData.append('payment_type', Number(heldBooking.value.meal_deposit_amount) > 0 ? 'meal_preorder' : 'table_deposit')
-    formData.append('payment_method', 'gcash')
-    formData.append('payment_reference_no', paymentReferenceNo.value.trim())
-    formData.append('amount', String(actualPaymentAmount.value))
+    formData.append('dining_area_id', selectedAreaId.value)
+    formData.append('reservation_date', selectedDate.value)
+    formData.append('time_slot', selectedSlot.value)
+    formData.append('guest_count', guestCount.value)
+    formData.append('special_requests', specialRequests.value || '')
+    formData.append('payment_method', paymentMethod.value)
+    formData.append('expected_total', totalInitialPayment.value)
+    formData.append('preordered_items', JSON.stringify(selectedItems.value.map(item => ({
+      menu_item_id: item.menu_item_id, quantity: item.quantity,
+      cooking_preference: item.cooking_preference || null,
+      special_instructions: item.special_instructions || null,
+    }))))
     formData.append('proof_file', proofFile.value)
-    await api.post(`/reservations/${heldBooking.value.reservation_code}/payments`, formData, { headers: { 'Idempotency-Key': submissionKey.value } })
-    const response = await api.get(`/reservations/${heldBooking.value.reservation_code}`)
+    const response = await api.post('/reservations', formData, { headers: { 'Idempotency-Key': submissionKey.value } })
     createdBooking.value = response.data.data
     emit('confirmed', createdBooking.value)
     loadBootstrap(true).catch(() => {})
@@ -558,35 +596,8 @@ const handleConfirmPayment = async () => {
     }
     const serverMessage = err?.response?.data?.message || ''
     const errors = err?.response?.data?.errors
-    const isStockRaceError =
-      err?.response?.status === 422 &&
-      !errors &&
-      /(sold out|remaining|stock|no longer available)/i.test(serverMessage)
-
-    if (isStockRaceError) {
-      try {
-        await loadBootstrap(true)
-      } catch {
-        // Ignore refresh error; still show updated message
-      }
-      // Trim or prune pre-order lines to match live remaining stock
-      const remainingBudget = new Map()
-      for (const dish of menuItems.value) {
-        remainingBudget.set(dish.id, dish.is_available === false ? 0 : getDishStockLimit(dish))
-      }
-      selectedItems.value = selectedItems.value.reduce((acc, entry) => {
-        const left = remainingBudget.has(entry.menu_item_id)
-          ? remainingBudget.get(entry.menu_item_id)
-          : 0
-        if (left <= 0) return acc
-        const keptQty = Math.min(Number(entry.quantity || 1), left)
-        remainingBudget.set(entry.menu_item_id, left - keptQty)
-        acc.push({ ...entry, quantity: keptQty })
-        return acc
-      }, [])
-      draftItem.value = null
-      fieldErrors.value.stock = serverMessage || 'Inventory updated because another guest just reserved the last portion.'
-      currentStep.value = 2
+    if (!errors && /available|stock|sold out|remaining|closed|already passed/i.test(serverMessage)) {
+      fieldErrors.value.submit = serverMessage + ' If you already transferred the payment, keep your receipt and contact the restaurant before paying again.'
       await scrollFormError()
       return
     }
@@ -597,7 +608,7 @@ const handleConfirmPayment = async () => {
       }
       if (fieldErrors.value.dining_area_id || fieldErrors.value.reservation_date || fieldErrors.value.time_slot) {
         currentStep.value = 1
-      } else if (!fieldErrors.value.proof_file && !fieldErrors.value.payment_reference_no) {
+      } else if (!fieldErrors.value.proof_file) {
         const firstKey = Object.keys(errors)[0]
         fieldErrors.value.submit = errors[firstKey]?.[0] || 'Validation failed.'
       }
@@ -611,7 +622,6 @@ const handleConfirmPayment = async () => {
 }
 
 const resetBooking = () => {
-  heldBooking.value = null; actualPaymentAmount.value = ''; holdKey.value = crypto.randomUUID()
   submissionKey.value = crypto.randomUUID()
   currentStep.value = 1
   selectedAreaId.value = null
@@ -625,7 +635,6 @@ const resetBooking = () => {
   createdBooking.value = null
   proofFile.value = null
   setProofPreview(null)
-  paymentReferenceNo.value = ''
   errorMessage.value = ''
   fieldErrors.value = {}
   availabilitySlots.value = []
@@ -663,7 +672,10 @@ const resetBooking = () => {
         <p class="font-alegreya text-base text-ivory/75">You're currently signed in with {{ role === 'admin' ? 'an admin' : 'a staff' }} account. Sign in with a customer account to reserve a table.</p>
         <div class="flex gap-3">
           <button type="button" @click="router.push('/')" class="flex-1 min-h-11 border border-ivory/30 px-4 py-3 text-sm hover:border-ivory/70">Back</button>
-          <button type="button" @click="logout()" class="flex-1 min-h-11 bg-ivory text-obsidian-950 px-4 py-3 text-sm hover:bg-brass-300">Sign Out</button>
+          <button type="button" :disabled="isSigningOut" @click="logout()" class="flex-1 min-h-11 bg-ivory text-obsidian-950 px-4 py-3 text-sm hover:bg-brass-300 inline-flex items-center justify-center gap-2 disabled:opacity-50" :aria-busy="isSigningOut">
+            <Loader2 v-if="isSigningOut" class="w-4 h-4 animate-spin" />
+            <span>{{ isSigningOut ? 'Signing out...' : 'Sign Out' }}</span>
+          </button>
         </div>
       </div>
       <div v-else-if="!isAuthenticated" class="max-w-lg mx-auto my-8 bg-obsidian-900 border border-ivory/15 shadow-2xl overflow-hidden">
@@ -691,23 +703,6 @@ const resetBooking = () => {
         </div>
       </div>
 
-      <!-- Loading Skeleton -->
-      <div v-else-if="isLoadingInit" class="grid grid-cols-1 lg:grid-cols-12 gap-8 animate-pulse">
-        <div class="lg:col-span-8 p-6 bg-obsidian-900 border border-ivory/15 space-y-6">
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div class="h-20 bg-obsidian-950"></div>
-            <div class="h-20 bg-obsidian-950"></div>
-            <div class="h-20 bg-obsidian-950"></div>
-            <div class="h-20 bg-obsidian-950"></div>
-          </div>
-          <div class="grid grid-cols-2 gap-4">
-            <div class="h-10 bg-obsidian-950"></div>
-            <div class="h-10 bg-obsidian-950"></div>
-          </div>
-        </div>
-        <div class="lg:col-span-4 h-56 bg-obsidian-900 border border-ivory/15"></div>
-      </div>
-
       <!-- Step 4: Confirmation -->
       <div v-else-if="currentStep === 4" class="max-w-xl mx-auto my-6 bg-obsidian-900 border border-ivory/15 shadow-2xl overflow-hidden">
         <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
@@ -723,7 +718,7 @@ const resetBooking = () => {
             </p>
           </div>
           <p class="font-alegreya text-sm text-ivory/65 leading-relaxed">
-            {{ createdBooking?.status === 'cancelled' ? 'Your proof was recorded, but the hold expired. Contact the restaurant for reconciliation, a refund, or a new reservation.' : 'Your payment proof was received. Staff will verify the transfer before confirming your table.' }}
+            Your payment proof was received. Staff will verify the transfer before confirming your table.
           </p>
           <div class="pt-3 flex flex-wrap justify-center gap-3">
             <button
@@ -749,13 +744,13 @@ const resetBooking = () => {
       </div>
 
       <!-- Steps 1, 2, 3 -->
-      <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" :aria-busy="isLoadingInit">
         <div ref="formContainerRef" class="lg:col-span-8 p-6 sm:p-8 bg-obsidian-900 border border-ivory/15 shadow-2xl space-y-6">
           <!-- STEP 1: Table, Dining Date, Guest Count & Time Slot -->
           <template v-if="currentStep === 1">
             <div class="pb-4 border-b border-ivory/10">
               <h2 class="font-bacasime text-xl sm:text-2xl tracking-[0.1em] uppercase text-ivory">Choose Your Table &amp; Schedule</h2>
-              <p class="font-alegreya text-sm text-ivory/60 mt-1">Select a dining zone, date, and party size to view open seating times.</p>
+              <p class="font-alegreya text-sm text-ivory/60 mt-1">Choose a dining zone, a date from tomorrow onward, and your party size. Dates follow Philippine time.</p>
             </div>
 
             <div data-field="dining_area_id" :data-error="Boolean(fieldErrors.dining_area_id)" class="scroll-mt-28">
@@ -763,11 +758,11 @@ const resetBooking = () => {
                 Dining Zone
               </label>
               <div
-                class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 transition-all"
-                :class="fieldErrors.dining_area_id ? 'p-2 -m-2 border border-rose-500/70 bg-rose-950/15' : ''"
+                :inert="isLoadingInit" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 transition-all"
+                :class="[fieldErrors.dining_area_id ? 'p-2 -m-2 border border-rose-500/70 bg-rose-950/15' : '', { 'skeleton-layout': isLoadingInit }]"
               >
                 <button
-                  v-for="area in diningAreas"
+                  v-for="area in isLoadingInit && !diningAreas.length ? zoneRows : diningAreas"
                   :key="area.id"
                   type="button"
                   :disabled="!area.active_tables_count"
@@ -780,14 +775,14 @@ const resetBooking = () => {
                       : 'bg-obsidian-950 border-ivory/15 hover:border-ivory/40'"
                 >
                   <div class="font-alegreya text-[16px] text-ivory leading-tight truncate">
-                    {{ area.name }}
+                    <span data-skeleton-text>{{ area.name }}</span>
                   </div>
                   <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-mono">
                     <span class="text-brass-300">
-                      ₱{{ Number(area.required_table_deposit).toLocaleString() }} table charge
+                      <span data-skeleton-text>₱{{ Number(area.required_table_deposit).toLocaleString() }} table charge</span>
                     </span>
                     <span :class="area.active_tables_count && area.max_capacity ? 'text-emerald-300' : 'text-ivory/40'">
-                      {{ area.active_tables_count && area.max_capacity ? `Max ${area.max_capacity} seats` : 'Unavailable' }}
+                      <span data-skeleton-text>{{ area.active_tables_count && area.max_capacity ? `Max ${area.max_capacity} seats` : 'Unavailable' }}</span>
                     </span>
                   </div>
                 </button>
@@ -798,20 +793,22 @@ const resetBooking = () => {
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div data-field="reservation_date" :data-error="Boolean(fieldErrors.reservation_date)" class="scroll-mt-28">
-                <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">
+              <div data-field="reservation_date" :data-error="Boolean(diningDateMessage)" class="scroll-mt-28">
+                <label for="dining-date" class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">
                   Dining Date
                 </label>
                 <input
                   v-model="selectedDate"
-                  :min="todayStr"
-                  type="date"
+                  :min="tomorrowStr"
+                  :max="maxDateStr"
+                  id="dining-date" type="date" required
+                  :aria-invalid="Boolean(diningDateMessage)" :aria-describedby="diningDateMessage ? 'dining-date-error' : undefined"
                   @input="clearFieldError('reservation_date')"
                   class="w-full bg-obsidian-950 border px-3 py-2.5 text-base sm:text-xs font-mono text-ivory focus:outline-none transition-colors"
-                  :class="fieldErrors.reservation_date ? 'border-rose-500 focus:border-rose-400' : 'border-ivory/20 focus:border-ivory/70'"
+                  :class="diningDateMessage ? 'border-rose-500 focus:border-rose-400' : 'border-ivory/20 focus:border-ivory/70'"
                 />
-                <p v-if="fieldErrors.reservation_date" class="mt-1 text-[11px] text-rose-400">
-                  {{ fieldErrors.reservation_date }}
+                <p id="dining-date-error" role="status" v-if="diningDateMessage" class="mt-1 text-[11px] text-rose-400">
+                  {{ diningDateMessage }}
                 </p>
               </div>
               <div data-field="guest_count" :data-error="Boolean(fieldErrors.guest_count)">
@@ -838,30 +835,30 @@ const resetBooking = () => {
 
             <div data-field="time_slot" :data-error="Boolean(fieldErrors.time_slot)" class="scroll-mt-28">
               <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-2">
+                <span v-if="isCheckingSlots" role="status" class="sr-only">Checking availability</span>
                 Seating Time Slot
               </label>
               <div
-                v-if="!selectedAreaId"
+                v-if="dateIssue" role="status" class="p-3.5 border border-rose-500 bg-rose-950/25 text-xs text-rose-300">Choose a valid dining date above to see seating times.</div>
+              <div
+                v-else-if="!selectedAreaId"
                 class="p-3.5 bg-obsidian-950 border text-xs text-ivory/55"
                 :class="fieldErrors.time_slot ? 'border-rose-500/70' : 'border-ivory/15'"
               >
                 Select a dining zone above to check open seating slots.
               </div>
               <div v-else-if="!guestCount" class="p-3.5 border border-ivory/15 text-xs text-ivory/70">Choose a guest count to see open seating times.</div>
-              <div v-else-if="isCheckingSlots" class="text-[11px] text-brass-300 font-mono inline-flex items-center gap-1.5">
-                <Loader2 class="w-3.5 h-3.5 animate-spin" />
-                <span>Checking open tables...</span>
-              </div>
-              <div v-else-if="slotError" class="text-[11px] text-rose-300 bg-rose-950/50 border border-rose-500/40 px-3 py-2">
+              <div v-else-if="!isCheckingSlots && slotError" class="text-[11px] text-rose-300 bg-rose-950/50 border border-rose-500/40 px-3 py-2">
                 {{ slotError }}
               </div>
+              <p v-else-if="!isCheckingSlots && !availabilitySlots.some(slot => slot.is_available)" role="status" class="border border-rose-500/70 p-3 text-xs text-rose-300">No seating times are available. Choose another date or dining zone.</p>
               <div
-                v-else
+                v-else :inert="isCheckingSlots"
                 class="flex flex-wrap gap-2 transition-all"
-                :class="fieldErrors.time_slot ? 'p-2 border border-rose-500/70 bg-rose-950/15' : ''"
+                :class="[fieldErrors.time_slot ? 'p-2 border border-rose-500/70 bg-rose-950/15' : '', { 'skeleton-layout': isCheckingSlots }]"
               >
                 <button
-                  v-for="slot in availabilitySlots"
+                  data-skeleton-box v-for="slot in isCheckingSlots && !availabilitySlots.length ? slotRows : availabilitySlots"
                   :key="slot.time_slot"
                   :disabled="!slot.is_available"
                   @click="selectedSlot = slot.time_slot; clearFieldError('time_slot')"
@@ -874,7 +871,7 @@ const resetBooking = () => {
                   {{ slot.display_time }} ({{ slot.remaining_tables }} left)
                 </button>
               </div>
-              <p v-if="fieldErrors.time_slot" class="mt-1.5 text-[11px] text-rose-400">
+              <p v-if="!dateIssue && fieldErrors.time_slot" class="mt-1.5 text-[11px] text-rose-400">
                 {{ fieldErrors.time_slot }}
               </p>
             </div>
@@ -907,7 +904,7 @@ const resetBooking = () => {
           <template v-else-if="currentStep === 2">
             <div class="flex items-center justify-between gap-4">
               <button
-                @click="draftItem = null; currentStep = 1"
+                :disabled="checkingCheckout" @click="draftItem = null; currentStep = 1; checkSlots()"
                 type="button"
                 class="font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory inline-flex items-center gap-1.5 transition-colors"
               >
@@ -939,9 +936,9 @@ const resetBooking = () => {
             </div>
 
             <!-- Category Filter Tabs -->
-            <div class="flex flex-wrap items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.2em]">
+            <div :class="{ 'skeleton-layout': loadingDishList && !categories.length }" :inert="loadingDishList && !categories.length" class="flex flex-wrap items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.2em]">
               <button
-                v-for="cat in categories"
+                data-skeleton-box v-for="cat in loadingDishList && !categories.length ? menuGroups : categories"
                 :key="cat.id"
                 type="button"
                 @click="activeCategoryFilter = cat.id"
@@ -954,12 +951,9 @@ const resetBooking = () => {
               </button>
             </div>
 
-            <div v-if="isLoadingMenu && menuItems.length === 0" class="py-10 flex items-center justify-center gap-2 text-xs font-mono text-ivory/55 border border-ivory/15 bg-obsidian-950">
-              <Loader2 class="w-4 h-4 animate-spin text-brass-300" />
-              <span>Loading menu items...</span>
-            </div>
+            <p v-if="loadingDishList" role="status" class="sr-only">Loading dishes</p>
 
-            <div v-else-if="filteredMenuDishes.length === 0" class="py-10 px-4 flex flex-col items-center justify-center text-center border border-ivory/15 bg-obsidian-950 space-y-2.5">
+            <div v-if="!loadingDishList && filteredMenuDishes.length === 0" class="py-10 px-4 flex flex-col items-center justify-center text-center border border-ivory/15 bg-obsidian-950 space-y-2.5">
               <UtensilsCrossed class="w-7 h-7 text-ivory/30" />
               <p class="text-xs text-ivory/55">
                 {{ menuItems.length === 0 ? 'Menu items could not be loaded yet.' : 'No dishes available in this category.' }}
@@ -968,15 +962,17 @@ const resetBooking = () => {
                 type="button"
                 @click="ensureMenuLoaded(true)"
                 :disabled="isLoadingMenu"
-                class="px-3.5 py-1.5 border border-ivory/25 bg-obsidian-900 font-sans text-[10px] uppercase tracking-[0.2em] text-ivory hover:border-ivory/65 disabled:opacity-50"
+                class="px-3.5 py-1.5 border border-ivory/25 bg-obsidian-900 font-sans text-[10px] uppercase tracking-[0.2em] text-ivory hover:border-ivory/65 inline-flex items-center gap-1.5 disabled:opacity-50"
+                :aria-busy="isLoadingMenu"
               >
-                {{ isLoadingMenu ? 'Reloading...' : 'Reload Menu' }}
+                <Loader2 v-if="isLoadingMenu" class="w-3.5 h-3.5 animate-spin" />
+                <span>{{ isLoadingMenu ? 'Reloading menu...' : 'Reload Menu' }}</span>
               </button>
             </div>
 
-            <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
+            <div v-else :class="{ 'skeleton-layout': loadingDishList }" :inert="loadingDishList" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
               <button
-                v-for="dish in filteredMenuDishes"
+                v-for="dish in loadingDishList ? dishRows : filteredMenuDishes"
                 :key="dish.id"
                 type="button"
                 :disabled="isDishSoldOut(dish) || getDishAvailableToAdd(dish.id) <= 0"
@@ -994,7 +990,7 @@ const resetBooking = () => {
               >
                 <div class="flex items-center gap-3 min-w-0">
                   <div class="w-12 h-12 bg-obsidian-900 border border-ivory/15 overflow-hidden flex-shrink-0 flex items-center justify-center">
-                    <img
+                    <DishPhoto :key="dish.image_url" icon-class="w-4 h-4 text-ivory/25"
                       v-if="dish.image_url && brokenDishImages[dish.id] !== dish.image_url"
                       :src="dish.image_url"
                       :alt="dish.name"
@@ -1003,12 +999,12 @@ const resetBooking = () => {
                       @error="markBrokenDish(dish)"
                       class="w-full h-full object-cover"
                     />
-                    <UtensilsCrossed v-else class="w-4 h-4 text-ivory/25" />
+                    <UtensilsCrossed v-else :class="{ 'cutlery-loading': loadingDishList }" class="w-4 h-4 text-ivory/25" />
                   </div>
                   <div class="min-w-0">
-                    <div class="font-alegreya text-[15px] text-ivory truncate leading-snug">{{ dish.name }}</div>
+                    <div class="font-alegreya text-[15px] text-ivory truncate leading-snug"><span data-skeleton-text>{{ dish.name }}</span></div>
                     <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span class="text-[11px] text-brass-300 font-mono">₱{{ Number(dish.price).toLocaleString() }}</span>
+                      <span class="text-[11px] text-brass-300 font-mono"><span data-skeleton-text>₱{{ Number(dish.price).toLocaleString() }}</span></span>
                       <span
                         v-if="!isDishSoldOut(dish) && dish.stock_remaining !== null && dish.stock_remaining !== undefined && Number(dish.stock_remaining) <= 5"
                         class="text-[10px] font-mono text-brass-300/85"
@@ -1112,10 +1108,11 @@ const resetBooking = () => {
           <template v-else-if="currentStep === 3">
             <div class="flex items-center justify-between gap-4">
               <button
-                @click="restartCheckout"
+                @click="editCheckout"
                 type="button"
-                :disabled="isSubmitting || preparingHold"
+                :disabled="isSubmitting || checkingCheckout"
                 class="font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                :aria-busy="checkingCheckout"
               >
                 <ArrowLeft class="w-3.5 h-3.5" />
                 <span>Back</span>
@@ -1124,7 +1121,7 @@ const resetBooking = () => {
 
             <div class="pb-4 border-b border-ivory/10">
               <h2 class="font-bacasime text-xl sm:text-2xl tracking-[0.1em] uppercase text-ivory">GCash Payment</h2>
-              <p class="text-sm text-ivory/70 mt-3">The ₱1,000 table charge is separate from your food preorder. A ₱1,600 preorder plus the table charge totals ₱2,600. Your booking must be confirmed before the hold expires. Contact the restaurant if you need help.</p>
+              <p class="text-sm text-ivory/70 mt-3">The ₱1,000 table charge is separate from your food preorder. A ₱1,600 preorder plus the table charge totals ₱2,600. Submit your payment receipt to reserve the table and pre-ordered items.</p>
               <p class="font-alegreya text-sm text-ivory/60 mt-1">Pay through GCash and attach your transfer screenshot for administrator review.</p>
             </div>
 
@@ -1154,14 +1151,10 @@ const resetBooking = () => {
               </p>
             </div>
 
-            <p v-if="heldBooking?.hold_expires_at" class="text-xs text-ivory/70">Your table and preorder quantities are held until {{ new Date(heldBooking.hold_expires_at).toLocaleString('en-PH', { timeZone: 'Asia/Manila' }) }} (Philippine time). If you already paid, submit proof even if the hold expires so staff can reconcile it.</p>
             <GcashInstructions />
-            <label class="block text-xs">Actual amount transferred
-              <input v-model="actualPaymentAmount" type="number" min="0.01" max="99999999.99" step="0.01" required class="block w-full mt-2 p-3 bg-obsidian-950 border border-ivory/20" />
-            </label>
             <div data-field="proof_file" :data-error="Boolean(fieldErrors.proof_file)" class="scroll-mt-28">
               <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">
-                Upload Payment Screenshot (Required)
+                Upload your GCash transfer receipt (required)
               </label>
               <input
                 type="file"
@@ -1185,22 +1178,6 @@ const resetBooking = () => {
               </div>
             </div>
 
-            <div data-field="payment_reference_no" :data-error="Boolean(fieldErrors.payment_reference_no)" class="scroll-mt-28">
-              <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">
-                GCash Reference Number (Required)
-              </label>
-              <input
-                v-model="paymentReferenceNo"
-                type="text"
-                @input="clearFieldError('payment_reference_no')"
-                placeholder="Optional transaction reference"
-                class="w-full bg-obsidian-950 border px-3 py-2.5 text-base sm:text-xs font-mono text-ivory focus:outline-none placeholder:text-ivory/35 transition-colors"
-                :class="fieldErrors.payment_reference_no ? 'border-rose-500 focus:border-rose-400' : 'border-ivory/20 focus:border-ivory/70'"
-              />
-              <p v-if="fieldErrors.payment_reference_no" class="mt-1.5 text-[11px] text-rose-400">
-                {{ fieldErrors.payment_reference_no }}
-              </p>
-            </div>
 
             <p v-if="fieldErrors.submit" role="alert" :data-error="true" class="scroll-mt-28 p-3 bg-rose-950/50 border border-rose-500/45 text-rose-200 text-xs">
               {{ fieldErrors.submit }}
@@ -1289,39 +1266,47 @@ const resetBooking = () => {
             v-if="currentStep === 1"
             type="button"
             @click="goToStep2"
-            :disabled="isCheckingSlots"
-            class="w-full px-6 py-3.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all disabled:opacity-40"
+            :disabled="isCheckingSlots || isLoadingInit"
+            :aria-busy="isCheckingSlots"
+            class="w-full px-6 py-3.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2 disabled:opacity-40"
           >
-            Continue →
+            <Loader2 v-if="isCheckingSlots" class="w-4 h-4 animate-spin" />
+            <span>{{ isCheckingSlots ? 'Checking availability...' : 'Continue →' }}</span>
           </button>
 
           <button
             v-else-if="currentStep === 2"
             type="button"
-            @click="goToStep3" :disabled="preparingHold"
-            class="w-full px-6 py-3.5 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] transition-all active:scale-[0.98]"
+            @click="goToStep3" :disabled="checkingCheckout" :aria-busy="checkingCheckout" aria-live="polite"
+            class="w-full px-6 py-3.5 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] transition-all active:scale-[0.98] inline-flex items-center justify-center gap-2 disabled:opacity-50"
             :class="selectedItems.length > 0
               ? 'bg-ivory/90 text-obsidian-950 border border-ivory/90 hover:bg-brass-300 hover:border-brass-300'
               : 'bg-obsidian-900 border border-ivory/35 text-ivory hover:border-ivory/80'"
           >
-            {{ selectedItems.length > 0
-              ? `Continue (${totalOrderItemsCount} ${totalOrderItemsCount === 1 ? 'Item' : 'Items'}) →`
-              : 'Skip Food & Continue →' }}
+            <Loader2 v-if="checkingCheckout" class="w-4 h-4 animate-spin" />
+            <span>
+              {{ checkingCheckout
+                ? 'Checking availability...'
+                : selectedItems.length > 0
+                  ? `Continue (${totalOrderItemsCount} ${totalOrderItemsCount === 1 ? 'Item' : 'Items'}) →`
+                  : 'Skip Food & Continue →' }}
+            </span>
           </button>
 
           <button
             v-else-if="currentStep === 3"
             type="button"
             @click="handleConfirmPayment"
-            :disabled="isSubmitting || isPreparingProof"
+            :disabled="!proofFile || isSubmitting || isPreparingProof"
             class="w-full px-6 py-3.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-2 disabled:opacity-50"
+            :aria-busy="isSubmitting || isPreparingProof"
           >
             <Loader2 v-if="isSubmitting || isPreparingProof" class="w-4 h-4 animate-spin" />
             <span>
               {{ isPreparingProof
-                ? 'Preparing Photo...'
+                ? 'Preparing photo...'
                 : isSubmitting
-                  ? 'Submitting...'
+                  ? 'Submitting reservation...'
                   : 'Submit Reservation →' }}
             </span>
           </button>

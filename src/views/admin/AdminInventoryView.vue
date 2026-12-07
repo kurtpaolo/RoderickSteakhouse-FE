@@ -1,7 +1,8 @@
 <script setup>
+import { menuGroups, stockGroups } from '../../utils/skeletonLayout'
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Minus, Loader2, X, Package } from 'lucide-vue-next'
+import { Plus, Minus, X, Package, Loader2 } from 'lucide-vue-next'
 import api from '../../composables/useApi'
 import { useAuth } from '../../composables/useAuth'
 import { useAdminData } from '../../composables/useAdminData'
@@ -178,8 +179,8 @@ onMounted(async () => {
           </div>
 
           <div class="flex flex-wrap items-center gap-4 sm:gap-5">
-            <div v-if="inventory.length > 0" class="flex items-center gap-3 text-xs font-mono text-white/70">
-              <span>{{ inventory.length }} tracked</span>
+            <div v-if="isLoading || inventory.length > 0" :class="{ 'skeleton-layout': isLoading }" :inert="isLoading" class="flex items-center gap-3 text-xs font-mono text-white/70">
+              <span data-skeleton-text>{{ isLoading ? stockGroups[0].totalCount : inventory.length }} tracked</span>
               <span v-if="lowStockCount > 0" class="inline-flex items-center gap-1.5 text-rose-200">
                 <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
                 <span>{{ lowStockCount }} low</span>
@@ -196,7 +197,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <nav class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
+        <nav :class="{ 'skeleton-layout': isLoading }" class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
           <button
             @click="selectedCategoryFilter = 'all'"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -207,15 +208,16 @@ onMounted(async () => {
             All
           </button>
           <button
-            v-for="cat in inventoryCategories"
-            :key="cat.key"
+            v-for="cat in isLoading ? menuGroups : inventoryCategories"
+            :inert="isLoading"
+            :key="cat.key || cat.id"
             @click="selectedCategoryFilter = cat.key"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
             :class="selectedCategoryFilter === cat.key
               ? 'border-white text-white font-semibold'
               : 'border-transparent text-white/60 hover:text-white'"
           >
-            {{ cat.name }}
+            <span data-skeleton-text>{{ cat.name }}</span>
           </button>
         </nav>
       </div>
@@ -228,13 +230,10 @@ onMounted(async () => {
         <button @click="bannerMessage = ''" class="text-emerald-200 hover:text-white"><X class="w-4 h-4" /></button>
       </div>
 
-      <!-- Loading Skeleton -->
-      <div v-if="isLoading" class="grid grid-cols-1 lg:grid-cols-2 gap-4 animate-pulse">
-        <div v-for="n in 6" :key="n" class="h-24 rounded-sm bg-white/[0.04] border border-white/15"></div>
-      </div>
+      <p v-if="isLoading" role="status" class="sr-only">Loading inventory</p>
 
       <!-- Empty State -->
-      <div v-else-if="inventorySections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
+      <div v-if="!isLoading && inventorySections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
         <Package class="w-7 h-7 text-white/45" />
         <span class="font-sans uppercase tracking-[0.22em] text-[10px] text-white/70">
           {{ inventory.length === 0 ? 'No inventory items logged yet' : 'No stock items in this category' }}
@@ -242,15 +241,15 @@ onMounted(async () => {
       </div>
 
       <!-- Categorized Inventory Sections -->
-      <div v-else class="space-y-12">
-        <section v-for="section in inventorySections" :key="section.key" class="space-y-5">
+      <div v-else :class="{ 'skeleton-layout': isLoading }" :inert="isLoading" class="space-y-12">
+        <section v-for="section in isLoading ? stockGroups : inventorySections" :key="section.key" class="space-y-5">
           <div class="flex items-end justify-between gap-5 pb-3 border-b border-white/20">
             <div class="flex items-baseline gap-3.5 min-w-0">
               <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.12em] text-white uppercase leading-none">
-                {{ section.name }}
+                <span data-skeleton-text>{{ section.name }}</span>
               </h2>
               <span class="text-[11px] font-mono text-white/65">
-                {{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}
+                <span data-skeleton-text>{{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}</span>
               </span>
             </div>
           </div>
@@ -267,10 +266,10 @@ onMounted(async () => {
               <!-- Item Name & Clean Status -->
               <div class="min-w-0 space-y-2">
                 <h3 class="font-alegreya text-[18px] sm:text-[19px] text-white truncate leading-snug">
-                  {{ item.item_name }}
+                  <span data-skeleton-text>{{ item.item_name }}</span>
                 </h3>
                 <div class="flex flex-wrap items-center gap-2.5">
-                  <span
+                  <span data-skeleton-box
                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] leading-none font-medium tracking-[0.04em] border"
                     :class="Number(item.current_stock) <= 0 || item.is_low_stock
                       ? 'bg-rose-500/25 border-rose-400/60 text-rose-100'
@@ -284,13 +283,13 @@ onMounted(async () => {
                   </span>
 
                   <span class="text-xs font-sans text-white/65">
-                    {{ item.category }}
+                    <span data-skeleton-text>{{ item.category }}</span>
                   </span>
                 </div>
               </div>
 
               <!-- Minimal Inline Stock Stepper -->
-              <div class="inline-flex items-center rounded-sm border border-white/25 bg-obsidian-950/80 divide-x divide-white/15 flex-shrink-0">
+              <div data-skeleton-box class="inline-flex items-center rounded-sm border border-white/25 bg-obsidian-950/80 divide-x divide-white/15 flex-shrink-0">
                 <button
                   type="button"
                   :disabled="Number(item.current_stock) === 0"
@@ -394,9 +393,10 @@ onMounted(async () => {
               type="submit"
               :disabled="correctionBusy"
               class="px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-200 disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
+              :aria-busy="correctionBusy"
             >
               <Loader2 v-if="correctionBusy" class="w-3.5 h-3.5 animate-spin" />
-              <span>{{ correctionBusy ? 'Saving…' : 'Save' }}</span>
+              <span>{{ correctionBusy ? (movementType === 'stock_in' ? 'Adding stock...' : movementType === 'stock_out' ? 'Removing stock...' : 'Updating quantity...') : 'Save' }}</span>
             </button>
           </div>
         </div>

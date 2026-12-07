@@ -12,6 +12,8 @@ function readStoredUser() {
 }
 
 const currentSession = ref(readStoredUser())
+const isSigningOut = ref(false)
+let logoutPromise = null
 let mePromise = null
 let lastFetchedAt = 0
 
@@ -101,7 +103,17 @@ export function useAuth() {
   }
 
   // Revoke the Sanctum Bearer token on the server and clear local state
-  const logout = async () => {
+  const logout = () => {
+    if (logoutPromise) return logoutPromise
+    isSigningOut.value = true
+    logoutPromise = performLogout().finally(() => {
+      isSigningOut.value = false
+      logoutPromise = null
+    })
+    return logoutPromise
+  }
+
+  const performLogout = async () => {
     try {
       if (localStorage.getItem('auth_token')) {
         await api.post('/auth/logout')
@@ -126,5 +138,6 @@ export function useAuth() {
     register,
     fetchMe,
     logout,
+    isSigningOut,
   }
 }

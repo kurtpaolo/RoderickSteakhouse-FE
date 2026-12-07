@@ -1,7 +1,9 @@
 <script setup>
+import { menuGroups } from '../../utils/skeletonLayout'
+import DishPhoto from '../../components/ui/DishPhoto.vue'
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Pencil, Trash2, Loader2, UtensilsCrossed, Upload, X, AlertTriangle } from 'lucide-vue-next'
+import { Plus, Pencil, Trash2, UtensilsCrossed, Upload, X, AlertTriangle, Loader2 } from 'lucide-vue-next'
 import api from '../../composables/useApi'
 import { useAuth } from '../../composables/useAuth'
 import { useAdminData } from '../../composables/useAdminData'
@@ -44,10 +46,21 @@ const form = ref({
   previewUrl: null,
 })
 
+const updatingDish = ref(null)
+const availabilityError = ref('')
 const toggleDish = async (item) => {
-  const response = await api.patch(`/admin/menu-items/${item.id}/availability`)
-  Object.assign(item, response.data.data)
-  await loadOverview(true)
+  if (updatingDish.value !== null) return
+  updatingDish.value = item.id
+  availabilityError.value = ''
+  try {
+    const response = await api.patch('/admin/menu-items/' + item.id + '/availability')
+    Object.assign(item, response.data.data)
+    await loadOverview(true)
+  } catch (error) {
+    availabilityError.value = error?.response?.data?.message || 'Unable to update dish availability.'
+  } finally {
+    updatingDish.value = null
+  }
 }
 
 const fileInputRef = ref(null)
@@ -264,12 +277,14 @@ const closeDeleteModal = () => {
   deleteModalError.value = ''
 }
 
+const isPreparingImage = ref(false)
 const handleFilePick = async (event) => {
   const raw = event.target.files?.[0]
   if (!raw) return
 
   clearFieldError('image')
   modalError.value = ''
+  isPreparingImage.value = true
   try {
     const file = await prepareImageForUpload(raw, {
       maxDimension: 1400,
@@ -282,6 +297,8 @@ const handleFilePick = async (event) => {
   } catch (err) {
     event.target.value = ''
     fieldErrors.value.image = err.message
+  } finally {
+    isPreparingImage.value = false
   }
 }
 
@@ -422,7 +439,7 @@ const markBroken = (item) => {
           </div>
         </div>
 
-        <nav class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
+        <nav :class="{ 'skeleton-layout': isLoading }" class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
           <button
             @click="selectedCategoryFilter = 'all'"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -433,7 +450,8 @@ const markBroken = (item) => {
             All
           </button>
           <button
-            v-for="cat in categories"
+            v-for="cat in isLoading ? menuGroups : categories"
+            :inert="isLoading"
             :key="cat.id"
             @click="selectedCategoryFilter = cat.id"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -441,40 +459,37 @@ const markBroken = (item) => {
               ? 'border-white text-white font-semibold'
               : 'border-transparent text-white/60 hover:text-white'"
           >
-            {{ cat.name }}
+            <span data-skeleton-text>{{ cat.name }}</span>
           </button>
         </nav>
       </div>
 
-      <div v-if="loadError" class="p-4 rounded-sm bg-rose-950/60 border border-rose-400/40 text-rose-100 text-xs">
-        {{ loadError }}
+      <div role="alert" v-if="loadError || availabilityError" class="p-4 rounded-sm bg-rose-950/60 border border-rose-400/40 text-rose-100 text-xs">
+        {{ availabilityError || loadError }}
       </div>
       <div v-if="bannerMessage" class="p-4 rounded-sm bg-emerald-950/60 border border-emerald-400/40 text-emerald-100 text-xs flex items-center justify-between">
         <span>{{ bannerMessage }}</span>
         <button @click="bannerMessage = ''" class="text-emerald-200 hover:text-white"><X class="w-4 h-4" /></button>
       </div>
 
-      <!-- Loading Skeleton -->
-      <div v-if="isLoading" class="grid grid-cols-1 md:grid-cols-2 gap-4 animate-pulse">
-        <div v-for="n in 6" :key="n" class="h-32 rounded-sm bg-white/[0.04] border border-white/15"></div>
-      </div>
+      <p v-if="isLoading" role="status" class="sr-only">Loading menu</p>
 
       <!-- Empty State -->
-      <div v-else-if="menuSections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
+      <div v-if="!isLoading && menuSections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
         <UtensilsCrossed class="w-7 h-7 text-white/45" />
         <span class="font-sans uppercase tracking-[0.22em] text-[10px] text-white/70">No dishes found in this category</span>
       </div>
 
       <!-- Editorial Menu Grid (Grouped by Category in All) -->
-      <div v-else class="space-y-12">
-        <section v-for="section in menuSections" :key="section.id" class="space-y-5">
+      <div v-else :class="{ 'skeleton-layout': isLoading }" :inert="isLoading" class="space-y-12">
+        <section v-for="section in isLoading ? menuGroups : menuSections" :key="section.id" class="space-y-5">
           <div v-if="section.name" class="flex items-end justify-between gap-5 pb-3 border-b border-white/20">
             <div class="flex items-baseline gap-3.5 min-w-0">
               <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.12em] text-white uppercase leading-none">
-                {{ section.name }}
+                <span data-skeleton-text>{{ section.name }}</span>
               </h2>
               <span class="text-[11px] font-mono text-white/65">
-                {{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}
+                <span data-skeleton-text>{{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}</span>
               </span>
             </div>
 
@@ -496,7 +511,7 @@ const markBroken = (item) => {
             >
               <div class="flex items-center gap-4 sm:gap-5 min-w-0">
                 <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-sm bg-obsidian-900 border border-white/20 overflow-hidden flex-shrink-0 flex items-center justify-center">
-                  <img
+                  <DishPhoto :key="item.image_url" icon-class="w-6 h-6 text-white/35"
                     v-if="item.image_url && brokenImages[item.id] !== item.image_url"
                     :src="item.image_url"
                     :alt="item.name"
@@ -505,20 +520,20 @@ const markBroken = (item) => {
                     @error="markBroken(item)"
                     class="w-full h-full object-cover"
                   />
-                  <UtensilsCrossed v-else class="w-6 h-6 text-white/35" />
+                  <UtensilsCrossed v-else :class="{ 'cutlery-loading': isLoading }" class="w-6 h-6 text-white/35" />
                 </div>
 
                 <div class="min-w-0 space-y-2">
                   <div class="font-alegreya text-[18px] sm:text-[19px] text-white truncate leading-snug">
-                    {{ item.name }}
+                    <span data-skeleton-text>{{ item.name }}</span>
                   </div>
                   <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono">
-                    <span class="text-white font-semibold text-sm sm:text-[15px]">₱{{ Number(item.price).toLocaleString() }}</span>
+                    <span class="text-white font-semibold text-sm sm:text-[15px]"><span data-skeleton-text>₱{{ Number(item.price).toLocaleString() }}</span></span>
                     <span class="text-white/45 text-xs">·</span>
-                    <span class="text-white/75 text-xs">{{ item.category }}</span>
+                    <span class="text-white/75 text-xs"><span data-skeleton-text>{{ item.category }}</span></span>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 font-sans pt-0.5">
-                    <span
+                    <span data-skeleton-box
                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] leading-none font-medium tracking-[0.04em] border"
                       :class="item.is_available && item.in_stock !== false
                         ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
@@ -536,7 +551,7 @@ const markBroken = (item) => {
                       ></span>
                       <span>{{ !item.is_available ? 'Hidden' : item.in_stock === false ? 'Out of Stock' : 'Available' }}</span>
                     </span>
-                    <span
+                    <span data-skeleton-box
                       v-if="item.stock_remaining !== null && item.stock_remaining !== undefined"
                       class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] leading-none tabular-nums border font-sans bg-white/[0.08] border-white/25 text-white"
                     >
@@ -547,13 +562,15 @@ const markBroken = (item) => {
                 </div>
               </div>
 
-              <button
-                :disabled="role !== 'admin' && item.is_archived"
+              <button data-skeleton-box
+                :disabled="role !== 'admin' && (item.is_archived || updatingDish !== null)"
                 @click="role === 'admin' ? openEditModal(item) : toggleDish(item)"
                 class="px-3.5 py-2 rounded-sm border border-white/25 bg-white/[0.04] text-white font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-white hover:text-obsidian-950 hover:border-white disabled:opacity-40 inline-flex items-center gap-1.5 flex-shrink-0 transition-colors"
+                :aria-busy="updatingDish === item.id"
               >
-                <Pencil class="w-3 h-3" />
-                <span>{{ role === 'admin' ? 'Edit' : item.is_archived ? 'Archived' : (item.is_available ? 'Mark unavailable' : 'Mark available') }}</span>
+                <Loader2 v-if="updatingDish === item.id" class="w-3 h-3 animate-spin" />
+                <Pencil v-else class="w-3 h-3" />
+                <span>{{ updatingDish === item.id ? 'Updating...' : (role === 'admin' ? 'Edit' : item.is_archived ? 'Archived' : (item.is_available ? 'Mark unavailable' : 'Mark available')) }}</span>
               </button>
             </div>
           </div>
@@ -620,17 +637,22 @@ const markBroken = (item) => {
               class="w-20 h-20 sm:w-24 sm:h-24 rounded-sm bg-obsidian-950 border overflow-hidden flex-shrink-0 flex items-center justify-center"
               :class="fieldErrors.image ? 'border-rose-500' : 'border-white/20'"
             >
-              <img v-if="form.previewUrl" :src="form.previewUrl" alt="Preview" class="w-full h-full object-cover" />
+              <DishPhoto :key="form.previewUrl" icon-class="w-6 h-6 text-white/30" v-if="form.previewUrl" :src="form.previewUrl" alt="Preview" class="w-full h-full object-cover" />
               <UtensilsCrossed v-else class="w-6 h-6 text-white/30" />
             </div>
             <div class="space-y-1.5 flex-1">
               <label
+                :aria-busy="isPreparingImage"
                 class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors"
-                :class="fieldErrors.image ? 'border-rose-500 text-rose-200 hover:bg-rose-500/15' : 'border-white/30 bg-white/[0.05] text-white hover:bg-white hover:text-obsidian-950 hover:border-white'"
+                :class="[
+                  fieldErrors.image ? 'border-rose-500 text-rose-200 hover:bg-rose-500/15' : 'border-white/30 bg-white/[0.05] text-white hover:bg-white hover:text-obsidian-950 hover:border-white',
+                  isPreparingImage ? 'opacity-60 pointer-events-none' : ''
+                ]"
               >
-                <Upload class="w-3.5 h-3.5" />
-                <span>{{ form.previewUrl ? 'Change Photo' : 'Upload Photo' }}</span>
-                <input ref="fileInputRef" type="file" accept="image/*,.avif,.webp,.jpg,.jpeg,.png" class="hidden" @change="handleFilePick" />
+                <Loader2 v-if="isPreparingImage" class="w-3.5 h-3.5 animate-spin" />
+                <Upload v-else class="w-3.5 h-3.5" />
+                <span>{{ isPreparingImage ? 'Preparing photo...' : (form.previewUrl ? 'Change Photo' : 'Upload Photo') }}</span>
+                <input ref="fileInputRef" type="file" accept="image/*,.avif,.webp,.jpg,.jpeg,.png" :disabled="isPreparingImage" class="hidden" @change="handleFilePick" />
               </label>
               <p v-if="fieldErrors.image" class="text-[11px] text-rose-400">{{ fieldErrors.image }}</p>
               <p v-else class="text-[11px] text-white/65 leading-relaxed">JPG, PNG, WebP, or AVIF (automatically optimized before upload).</p>
@@ -745,11 +767,12 @@ const markBroken = (item) => {
               </button>
               <button
                 type="submit"
-                :disabled="isSaving || isDeleting"
+                :disabled="isSaving || isDeleting || isPreparingImage"
                 class="px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-200 active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-50 transition-all"
+                :aria-busy="isSaving"
               >
                 <Loader2 v-if="isSaving" class="w-3.5 h-3.5 animate-spin" />
-                <span>{{ isSaving ? 'Saving...' : editingItemId ? 'Save Changes' : 'Add Item' }}</span>
+                <span>{{ isSaving ? (editingItemId ? 'Saving changes...' : 'Adding item...') : (editingItemId ? 'Save Changes' : 'Add Item') }}</span>
               </button>
             </div>
           </div>
@@ -814,9 +837,10 @@ const markBroken = (item) => {
               type="submit"
               :disabled="!deleteNameMatches || isDeleting"
               class="px-4 py-2.5 bg-rose-600 text-ivory font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-rose-500 inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+              :aria-busy="isDeleting"
             >
               <Loader2 v-if="isDeleting" class="w-3.5 h-3.5 animate-spin" />
-              <span>{{ isDeleting ? 'Archiving...' : 'Archive Dish' }}</span>
+              <span>{{ isDeleting ? 'Archiving dish...' : 'Archive Dish' }}</span>
             </button>
           </div>
         </form>

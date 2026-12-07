@@ -1,17 +1,20 @@
 <script setup>
 import { onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { Home, LogOut } from 'lucide-vue-next'
+import { Home, LogOut, Loader2 } from 'lucide-vue-next'
 import { useAuth } from '../../composables/useAuth'
 import { useAdminData } from '../../composables/useAdminData'
 
 const route = useRoute()
 const router = useRouter()
-const { logout, role } = useAuth()
+const { logout, role, isSigningOut } = useAuth()
 const { startAutoSync, stopAutoSync, clearAdminData } = useAdminData()
 
 const adminNavItems = [
-  ...(role.value === 'admin' ? [{ name: 'BOOKINGS', path: '/admin/bookings' }] : []),
+  ...(role.value === 'admin' ? [
+    { name: 'BOOKINGS', path: '/admin/bookings' },
+    { name: 'TABLES', path: '/admin/tables' },
+  ] : []),
   { name: 'MENU', path: '/admin/menu' },
   { name: 'INVENTORY', path: '/admin/inventory' },
 ]
@@ -90,11 +93,13 @@ onUnmounted(() => {
 
         <button
           type="button"
-          aria-label="Sign out" @click="handleSignOut"
-          class="h-9 px-3.5 border border-rose-500/35 text-rose-300 font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-rose-500/10 hover:border-rose-400/60 inline-flex items-center gap-1.5 transition-colors"
+          aria-label="Sign out" :disabled="isSigningOut" @click="handleSignOut"
+          class="h-9 px-3.5 border border-rose-500/35 text-rose-300 font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-rose-500/10 hover:border-rose-400/60 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+          :aria-busy="isSigningOut"
         >
-          <LogOut class="w-3.5 h-3.5" />
-          <span class="hidden sm:inline">Sign Out</span>
+          <Loader2 v-if="isSigningOut" class="w-3.5 h-3.5 animate-spin" />
+          <LogOut v-else class="w-3.5 h-3.5" />
+          <span class="hidden sm:inline">{{ isSigningOut ? 'Signing out...' : 'Sign Out' }}</span>
         </button>
       </div>
     </div>

@@ -1,10 +1,10 @@
 <script setup>
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, watch } from 'vue'
 import { X, Lock, Mail, User, Phone, ArrowRight, Loader2 } from 'lucide-vue-next'
 import { useAuth } from '../../composables/useAuth'
 import { scrollToFirstError } from '../../utils/formScroll'
 
-defineProps({
+const props = defineProps({
   isOpen: {
     type: Boolean,
     default: false,
@@ -26,6 +26,13 @@ const errorMessage = ref('')
 const fieldErrors = ref({})
 const isSubmitting = ref(false)
 const modalPanelRef = ref(null)
+
+watch([activeTab, () => props.isOpen], () => {
+  for (const field of [email, password, passwordConfirmation, firstName, lastName, phone]) field.value = ''
+  fieldErrors.value = {}
+  errorMessage.value = ''
+  if (!props.isOpen) activeTab.value = 'login'
+})
 
 const scrollError = async () => {
   await nextTick()
@@ -187,7 +194,7 @@ const handleRegister = async () => {
             <div class="relative">
               <Mail class="w-4 h-4 text-white/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                v-model="email"
+                v-model="email" name="email" autocomplete="section-signin username"
                 type="email"
                 @input="clearFieldError('email'); errorMessage = ''"
                 placeholder="you@example.com"
@@ -203,7 +210,7 @@ const handleRegister = async () => {
             <div class="relative">
               <Lock class="w-4 h-4 text-white/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                v-model="password"
+                v-model="password" name="password" autocomplete="section-signin current-password"
                 type="password"
                 @input="clearFieldError('password'); errorMessage = ''"
                 placeholder="••••••••"
@@ -222,9 +229,10 @@ const handleRegister = async () => {
             type="submit"
             :disabled="isSubmitting"
             class="w-full py-3 rounded-sm bg-white text-obsidian-950 font-sans text-[11px] font-semibold tracking-[0.22em] uppercase hover:bg-brass-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
+            :aria-busy="isSubmitting"
           >
             <Loader2 v-if="isSubmitting" class="w-4 h-4 animate-spin" />
-            <span>{{ isSubmitting ? 'Signing In...' : 'Sign In' }}</span>
+            <span>{{ isSubmitting ? 'Signing in...' : 'Sign In' }}</span>
             <ArrowRight v-if="!isSubmitting" class="w-4 h-4" />
           </button>
         </form>
@@ -237,7 +245,7 @@ const handleRegister = async () => {
               <div class="relative">
                 <User class="w-4 h-4 text-white/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
-                  v-model="firstName"
+                  v-model="firstName" name="firstName" autocomplete="section-register given-name"
                   type="text"
                   @input="clearFieldError('first_name')"
                   placeholder="First name"
@@ -250,7 +258,7 @@ const handleRegister = async () => {
             <div :data-error="Boolean(fieldErrors.last_name)">
               <label class="block text-[10px] font-sans font-medium tracking-[0.2em] text-white/75 uppercase mb-1.5">Last Name</label>
               <input
-                v-model="lastName"
+                v-model="lastName" name="lastName" autocomplete="section-register family-name"
                 type="text"
                 @input="clearFieldError('last_name')"
                 placeholder="Last name"
@@ -266,7 +274,7 @@ const handleRegister = async () => {
             <div class="relative">
               <Phone class="w-4 h-4 text-white/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                v-model="phone"
+                v-model="phone" name="phone" autocomplete="section-register tel"
                 type="text"
                 @input="clearFieldError('phone')"
                 placeholder="+63 917 000 0000"
@@ -282,7 +290,7 @@ const handleRegister = async () => {
             <div class="relative">
               <Mail class="w-4 h-4 text-white/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                v-model="email"
+                v-model="email" name="email" autocomplete="section-register email"
                 type="email"
                 @input="clearFieldError('email')"
                 placeholder="you@example.com"
@@ -298,7 +306,7 @@ const handleRegister = async () => {
             <div class="relative">
               <Lock class="w-4 h-4 text-white/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                v-model="password"
+                v-model="password" name="password" autocomplete="section-register new-password"
                 type="password"
                 @input="clearFieldError('password')"
                 placeholder="Min. 12 characters"
@@ -314,7 +322,7 @@ const handleRegister = async () => {
             <div class="relative">
               <Lock class="w-4 h-4 text-white/45 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
-                v-model="passwordConfirmation"
+                v-model="passwordConfirmation" name="passwordConfirmation" autocomplete="section-register new-password"
                 type="password"
                 @input="clearFieldError('password_confirmation')"
                 placeholder="Re-enter password"
@@ -333,9 +341,10 @@ const handleRegister = async () => {
             type="submit"
             :disabled="isSubmitting"
             class="w-full py-3 rounded-sm bg-white text-obsidian-950 font-sans text-[11px] font-semibold tracking-[0.22em] uppercase hover:bg-brass-200 active:scale-[0.98] transition-all flex items-center justify-center gap-2 mt-2 disabled:opacity-50"
+            :aria-busy="isSubmitting"
           >
             <Loader2 v-if="isSubmitting" class="w-4 h-4 animate-spin" />
-            <span>{{ isSubmitting ? 'Creating Account...' : 'Create Account' }}</span>
+            <span>{{ isSubmitting ? 'Creating account...' : 'Create Account' }}</span>
             <ArrowRight v-if="!isSubmitting" class="w-4 h-4" />
           </button>
         </form>

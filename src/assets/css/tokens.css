@@ -33,3 +33,55 @@ body {
     display: none !important;
   }
 }
+
+input[type="date"] {
+  color-scheme: dark;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+  cursor: pointer;
+  opacity: 1;
+}
+
+/* Async in-flight controls show a progress cursor alongside their spinner + action label */
+button[aria-busy="true"], label[aria-busy="true"] {
+  cursor: progress;
+}
+
+/* Inline masks wrap with the real type. Control masks keep native box dimensions. */
+.skeleton-layout [data-skeleton-text],
+.skeleton-layout [data-skeleton-box] {
+  color: transparent !important;
+  text-shadow: none !important;
+  background-color: var(--skeleton-base, #252525) !important;
+  border-color: transparent !important;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.skeleton-layout [data-skeleton-box] > * { visibility: hidden; }
+.skeleton-layout [data-skeleton-text] { border-radius: .12em; }
+.skeleton-layout [data-skeleton-text] * { color: transparent !important; }
+@media (prefers-reduced-motion: no-preference) {
+  .skeleton-layout :is([data-skeleton-text], [data-skeleton-box]) {
+    background-image: linear-gradient(105deg, transparent 32%, var(--skeleton-light, #424242) 50%, transparent 68%) !important;
+    background-size: 260% 100% !important;
+    animation: skeleton-sweep 1.55s ease-in-out infinite;
+  }
+  @keyframes skeleton-sweep {
+    from { background-position: 100% 0; }
+    to { background-position: 0% 0; }
+  }
+  .cutlery-loading { animation: cutlery-loading 1.6s linear infinite; }
+  @keyframes cutlery-loading { to { transform: rotate(1turn); } }
+  .page-stage > :first-child {
+    animation: page-arrive var(--duration-fast) var(--ease-out-tight);
+  }
+  @keyframes page-arrive { from { opacity: .65; } to { opacity: 1; } }
+  [role="dialog"][aria-modal="true"] {
+    animation: dialog-arrive var(--duration-fast) var(--ease-out-tight);
+  }
+  @keyframes dialog-arrive { from { opacity: 0; } to { opacity: 1; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse { animation: none; }
+}

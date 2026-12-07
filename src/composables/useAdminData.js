@@ -21,7 +21,7 @@ const categories = ref(initialAdminCache?.categories || [])
 const menuItems = ref(initialAdminCache?.menu_items || [])
 const inventory = ref(initialAdminCache?.inventory || [])
 const verifiedRevenue = ref(0)
-const serviceDate = ref(new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date()))
+const serviceDate = ref(null)
 const syncVersion = ref(initialAdminCache?.version || '')
 const hasWarmCache = ref(Boolean(initialAdminCache))
 
@@ -102,25 +102,6 @@ export function useAdminData() {
     }
   }
 
-  const tablesForReservation = (res, overrideDate = null, overrideSlot = null) => {
-    if (!res) return []
-    const targetDate = overrideDate || res.reservation_date
-    const targetSlot = overrideSlot || res.time_slot
-    return tables.value.filter(t => {
-      if (t.dining_area_id !== res.dining_area_id || t.status === 'maintenance') return false
-      if (t.min_capacity > res.guest_count || t.max_capacity < res.guest_count) return false
-
-      const takenInSameSlot = reservations.value.some(r =>
-        r.id !== res.id &&
-        r.dining_table_id === t.id &&
-        r.reservation_date === targetDate &&
-        (Math.abs((Number(r.time_slot.slice(0,2))*60+Number(r.time_slot.slice(3,5))) - (Number(targetSlot.slice(0,2))*60+Number(targetSlot.slice(3,5)))) < (Math.max(r.guest_count, res.guest_count) > 6 ? 150 : 120)) &&
-        !['cancelled', 'completed'].includes(r.status)
-      )
-      return !takenInSameSlot
-    })
-  }
-
   const loadOverview = async (fresh = false) => {
     if (isLoaded.value && !fresh) return
     if (overviewPromise && !fresh) return overviewPromise
@@ -136,7 +117,7 @@ export function useAdminData() {
     const date = serviceDate.value
     const token = localStorage.getItem('auth_token')
     const currentRequest = () => generation === dataGeneration && date === serviceDate.value && token === localStorage.getItem('auth_token')
-    overviewPromise = api.get(overviewEndpoint(), { params: { date, ...(fresh ? { fresh: 1 } : {}) } })
+    overviewPromise = api.get(overviewEndpoint(), { params: { ...(date ? { date } : {}), ...(fresh ? { fresh: 1 } : {}) } })
       .then((response) => {
         if (!currentRequest()) return
         const data = response.data.data || {}
@@ -170,7 +151,7 @@ export function useAdminData() {
     const token = localStorage.getItem('auth_token')
     const currentRequest = () => generation === dataGeneration && date === serviceDate.value && token === localStorage.getItem('auth_token')
     backgroundSyncPromise = api.get(overviewEndpoint(), {
-      params: { date, ...(syncVersion.value ? { since: syncVersion.value } : {}) },
+      params: { ...(date ? { date } : {}), ...(syncVersion.value ? { since: syncVersion.value } : {}) },
     })
       .then((response) => {
         if (!currentRequest()) return
@@ -277,7 +258,7 @@ export function useAdminData() {
 
   const stats = computed(() => {
     const totalReservations = reservations.value.length
-    const pendingCount = reservations.value.filter(r => r.status === 'pending_verification' || r.payments?.some(p => p.status === 'pending_verification')).length
+    const pendingCount = reservations.value.filter(r => r.review_status === 'pending_verification').length
     const lowStockCount = inventory.value.filter(i => Boolean(i.is_low_stock)).length
 
     return {
@@ -305,7 +286,6 @@ export function useAdminData() {
     startAutoSync,
     stopAutoSync,
     syncAdminCache,
-    tablesForReservation,
     clearAdminData,
   }
 }
