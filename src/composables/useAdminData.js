@@ -258,12 +258,14 @@ export function useAdminData() {
 
   const stats = computed(() => {
     const totalReservations = reservations.value.length
-    const pendingCount = reservations.value.filter(r => r.review_status === 'pending_verification').length
+    const confirmedCount = reservations.value.filter(r => r.status === 'confirmed').length
+    const cancelledCount = reservations.value.filter(r => r.status === 'cancelled').length
     const lowStockCount = inventory.value.filter(i => Boolean(i.is_low_stock)).length
 
     return {
       total_reservations: totalReservations,
-      pending_count: pendingCount,
+      confirmed_count: confirmedCount,
+      cancelled_count: cancelledCount,
       verified_revenue: verifiedRevenue.value,
       low_stock_count: lowStockCount,
     }

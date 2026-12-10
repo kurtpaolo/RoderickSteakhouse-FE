@@ -1,5 +1,6 @@
 <script setup>
 import LoadingPlaceholder from './components/ui/LoadingPlaceholder.vue'
+import RouteProgressBar from './components/ui/RouteProgressBar.vue'
 import { provide, ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import Navbar from './components/layout/Navbar.vue'
@@ -17,6 +18,28 @@ const { isAuthenticated, fetchMe, isSigningOut, user } = useAuth()
 const { loadBootstrap } = usePublicData()
 
 const isAdminArea = computed(() => Boolean(route.meta.isAdminArea))
+
+// Track navigation order so page glides move smoothly along the nav bar with zero fade blink
+const ROUTE_ORDER = {
+  '/': 0,
+  '/about': 1,
+  '/location': 2,
+  '/menu': 3,
+  '/my-bookings': 4,
+  '/reserve': 5,
+  '/admin/login': 10,
+  '/admin/bookings': 11,
+  '/admin/tables': 12,
+  '/admin/menu': 13,
+  '/admin/inventory': 14,
+  '/admin/audit-logs': 15,
+}
+const pageTransitionName = ref('page-glide-forward')
+watch(() => route.path, (toPath, fromPath) => {
+  const toRank = ROUTE_ORDER[toPath] ?? 0
+  const fromRank = ROUTE_ORDER[fromPath] ?? 0
+  pageTransitionName.value = toRank >= fromRank ? 'page-glide-forward' : 'page-glide-back'
+})
 
 const isAuthOpen = ref(false)
 const isSettingsOpen = ref(false)
@@ -58,10 +81,8 @@ const handleOpenAuth = () => {
   isAuthOpen.value = true
 }
 
-const handleOpenReserve = (dishId = null) => {
-  const target = typeof dishId === 'number'
-    ? { path: '/reserve', query: { dish: dishId } }
-    : '/reserve'
+const handleOpenReserve = () => {
+  const target = '/reserve'
 
   if (!isAuthenticated.value) {
     pendingReserveTarget.value = target
@@ -89,6 +110,8 @@ const handleOpenMyBookings = () => {
 
 <template>
   <div class="min-h-screen bg-obsidian-950 text-ivory flex flex-col font-sans selection:bg-brass-400 selection:text-obsidian-950">
+    <RouteProgressBar />
+
     <Navbar
       v-if="!isAdminArea"
       @open-reserve="handleOpenReserve()"
@@ -96,13 +119,19 @@ const handleOpenMyBookings = () => {
       @open-settings="isSettingsOpen = true"
     />
 
-    <main class="page-stage flex-1">
-      <router-view
-        @open-reserve="handleOpenReserve"
-        @open-auth="handleOpenAuth"
-        @view-bookings="handleOpenMyBookings"
-        @view-receipt="openReceipt"
-      />
+    <main class="page-stage flex-1 overflow-x-clip">
+      <router-view v-slot="{ Component, route: currentRoute }">
+        <Transition :name="pageTransitionName">
+          <component
+            :is="Component"
+            :key="currentRoute.path"
+            @open-reserve="handleOpenReserve"
+            @open-auth="handleOpenAuth"
+            @view-bookings="handleOpenMyBookings"
+            @view-receipt="openReceipt"
+          />
+        </Transition>
+      </router-view>
     </main>
 
     <Footer
@@ -122,14 +151,21 @@ const handleOpenMyBookings = () => {
       @close="isSettingsOpen = false"
     />
 
-    <ReceiptModal
-      v-if="receiptBooking" :key="receiptBooking.reservation_code" :booking="receiptBooking"
-      @loading="loadingReceipt = $event ? receiptBooking.reservation_code : null" @close="closeReceipt"
-    />
+    <Transition name="lux-modal">
+      <ReceiptModal
+        v-if="receiptBooking"
+        :key="receiptBooking.reservation_code"
+        :booking="receiptBooking"
+        @loading="loadingReceipt = $event ? receiptBooking.reservation_code : null"
+        @close="closeReceipt"
+      />
+    </Transition>
 
-    <div v-if="isSigningOut" class="fixed inset-0 z-[100] grid place-items-center bg-obsidian-950/80">
-      <LoadingPlaceholder label="Signing out" class="w-48 bg-obsidian-900 border border-ivory/20" />
-    </div>
+    <Transition name="lux-modal">
+      <div v-if="isSigningOut" class="fixed inset-0 z-[100] grid place-items-center p-4 bg-obsidian-950/85 backdrop-blur-sm">
+        <LoadingPlaceholder label="Signing Out" detail="Closing your session safely..." />
+      </div>
+    </Transition>
     <BackToTopButton />
   </div>
 </template>

@@ -1,13 +1,15 @@
 <script setup>
-import { menuGroups, stockGroups } from '../../utils/skeletonLayout'
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Minus, X, Package, Loader2 } from 'lucide-vue-next'
+import { Plus, Minus, X, Package, Loader2, AlertCircle } from 'lucide-vue-next'
 import api from '../../composables/useApi'
 import { useAuth } from '../../composables/useAuth'
 import { useAdminData } from '../../composables/useAdminData'
+import { scrollToFirstError } from '../../utils/formScroll'
 import AdminHeader from '../../components/admin/AdminHeader.vue'
 import LuxSelect from '../../components/ui/LuxSelect.vue'
+import SkeletonBlock from '../../components/ui/SkeletonBlock.vue'
+import FormFieldMessage from '../../components/ui/FormFieldMessage.vue'
 
 
 const stockSortOptions = [
@@ -116,37 +118,83 @@ const bannerMessage = ref('')
 const actionError = ref('')
 
 const correctionItem = ref(null)
+const correctionModalRef = ref(null)
 const movementType = ref('adjustment')
 const correctionQuantity = ref(0)
+const quantityTouched = ref(false)
+const quantityError = ref('')
 const movementError = ref('')
 const correctionBusy = ref(false)
-const movementKey = ref(crypto.randomUUID())
-watch([correctionQuantity, movementType, correctionItem], () => { movementKey.value = crypto.randomUUID() })
+
+const validateCorrectionQuantity = () => {
+  const raw = correctionQuantity.value
+  const quantity = Number(raw)
+  const minVal = movementType.value === 'adjustment' ? 0 : 1
+  if (raw === '' || raw === null || raw === undefined) {
+    return minVal === 0 ? 'Enter a whole quantity of 0 or more.' : 'Enter a whole quantity of at least 1.'
+  }
+  if (!Number.isInteger(quantity) || quantity < minVal) {
+    return minVal === 0 ? 'Enter a whole number of 0 or more.' : 'Enter a whole number of at least 1.'
+  }
+  if (movementType.value === 'stock_out' && correctionItem.value && quantity > Number(correctionItem.value.current_stock)) {
+    return `Cannot remove more than ${correctionItem.value.current_stock} available in stock.`
+  }
+  return ''
+}
+
+const handleQuantityBlur = () => {
+  quantityTouched.value = true
+  quantityError.value = validateCorrectionQuantity()
+}
+
+const handleQuantityInput = () => {
+  movementError.value = ''
+  if (quantityTouched.value || quantityError.value) {
+    quantityError.value = validateCorrectionQuantity()
+  }
+}
+
 const openMovement = (item, type) => {
   correctionItem.value = { ...item }
   movementType.value = type
   correctionQuantity.value = type === 'adjustment' ? Number(item.current_stock) : 1
+  quantityTouched.value = false
+  quantityError.value = ''
   movementError.value = ''
   actionError.value = ''
 }
+
 const correctQuantity = async () => {
   if (!correctionItem.value || correctionBusy.value) return
-  const quantity = Number(correctionQuantity.value)
-  if (correctionQuantity.value === '' || !Number.isInteger(quantity) || quantity < (movementType.value === 'adjustment' ? 0 : 1)) {
-    movementError.value = movementType.value === 'adjustment' ? 'Enter a whole quantity of zero or more.' : 'Enter a whole quantity of at least one.'
+  quantityTouched.value = true
+  quantityError.value = validateCorrectionQuantity()
+  if (quantityError.value) {
+    await nextTick()
+    scrollToFirstError(correctionModalRef.value)
     return
   }
+  const quantity = Number(correctionQuantity.value)
   correctionBusy.value = true
   movementError.value = ''
   try {
     await api.post('/admin/inventory/transactions', {
       inventory_item_id: correctionItem.value.id, transaction_type: movementType.value,
       quantity, ...(movementType.value === 'adjustment' ? { expected_quantity: Number(correctionItem.value.current_stock) } : {}),
-    }, { headers: { 'Idempotency-Key': movementKey.value } })
+    })
     correctionItem.value = null
     await loadOverview(true)
-  } catch (err) { movementError.value = err?.response?.data?.message || 'Unable to update quantity. Try again.' }
-  finally { correctionBusy.value = false }
+  } catch (err) {
+    const serverQtyErr = err?.response?.data?.errors?.quantity?.[0]
+    if (serverQtyErr) {
+      quantityError.value = serverQtyErr
+    } else {
+      movementError.value = err?.response?.data?.message || 'Unable to update quantity. Try again.'
+    }
+    await nextTick()
+    scrollToFirstError(correctionModalRef.value)
+  } finally {
+    correctionBusy.value = false
+  }
 }
 
 onMounted(async () => {
@@ -179,9 +227,12 @@ onMounted(async () => {
           </div>
 
           <div class="flex flex-wrap items-center gap-4 sm:gap-5">
-            <div v-if="isLoading || inventory.length > 0" :class="{ 'skeleton-layout': isLoading }" :inert="isLoading" class="flex items-center gap-3 text-xs font-mono text-white/70">
-              <span data-skeleton-text>{{ isLoading ? stockGroups[0].totalCount : inventory.length }} tracked</span>
-              <span v-if="lowStockCount > 0" class="inline-flex items-center gap-1.5 text-rose-200">
+            <div v-if="isLoading" class="flex items-center gap-3">
+              <SkeletonBlock class="h-3.5 w-20" />
+            </div>
+            <div v-else-if="inventory.length > 0" class="flex items-center gap-3 text-xs font-mono text-white/70">
+              <span class="tabular-nums">{{ inventory.length }} tracked</span>
+              <span v-if="lowStockCount > 0" class="inline-flex items-center gap-1.5 text-rose-200 tabular-nums">
                 <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
                 <span>{{ lowStockCount }} low</span>
               </span>
@@ -197,7 +248,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <nav :class="{ 'skeleton-layout': isLoading }" class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
+        <nav class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
           <button
             @click="selectedCategoryFilter = 'all'"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -207,9 +258,12 @@ onMounted(async () => {
           >
             All
           </button>
+          <template v-if="isLoading">
+            <SkeletonBlock v-for="n in 4" :key="`inv-cat-skel-${n}`" class="h-3.5 w-20 mb-3.5" />
+          </template>
           <button
-            v-for="cat in isLoading ? menuGroups : inventoryCategories"
-            :inert="isLoading"
+            v-else
+            v-for="cat in inventoryCategories"
             :key="cat.key || cat.id"
             @click="selectedCategoryFilter = cat.key"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -217,23 +271,47 @@ onMounted(async () => {
               ? 'border-white text-white font-semibold'
               : 'border-transparent text-white/60 hover:text-white'"
           >
-            <span data-skeleton-text>{{ cat.name }}</span>
+            {{ cat.name }}
           </button>
         </nav>
       </div>
 
-      <div v-if="loadError || actionError" class="p-4 rounded-sm bg-rose-950/60 border border-rose-400/40 text-rose-100 text-xs">
-        {{ loadError || actionError }}
-      </div>
-      <div v-if="bannerMessage" class="p-4 rounded-sm bg-emerald-950/60 border border-emerald-400/40 text-emerald-100 text-xs flex items-center justify-between">
-        <span>{{ bannerMessage }}</span>
-        <button @click="bannerMessage = ''" class="text-emerald-200 hover:text-white"><X class="w-4 h-4" /></button>
-      </div>
+      <Transition name="alert-slide">
+        <div v-if="loadError || actionError" role="alert" class="p-4 rounded-sm bg-rose-950/60 border border-rose-400/40 text-rose-100 text-xs">
+          {{ loadError || actionError }}
+        </div>
+      </Transition>
+      <Transition name="alert-slide">
+        <div v-if="bannerMessage" class="p-4 rounded-sm bg-emerald-950/60 border border-emerald-400/40 text-emerald-100 text-xs flex items-center justify-between">
+          <span>{{ bannerMessage }}</span>
+          <button @click="bannerMessage = ''" class="text-emerald-200 hover:text-white transition-colors"><X class="w-4 h-4" /></button>
+        </div>
+      </Transition>
 
-      <p v-if="isLoading" role="status" class="sr-only">Loading inventory</p>
+      <!-- Structural Inventory Section Skeletons -->
+      <div v-if="isLoading" role="status" aria-label="Loading inventory" class="space-y-10">
+        <div v-for="sec in 2" :key="`inv-sec-skel-${sec}`" class="space-y-5">
+          <div class="flex items-end gap-3.5 pb-3 border-b border-white/15">
+            <SkeletonBlock class="h-6 w-40" />
+            <SkeletonBlock class="h-3.5 w-16" />
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
+            <div v-for="n in 2" :key="`inv-card-skel-${sec}-${n}`" class="px-5 py-4 rounded-sm bg-white/[0.03] border border-white/10 flex items-center justify-between gap-4">
+              <div class="space-y-2.5 flex-1 min-w-0">
+                <SkeletonBlock class="h-5 w-44" />
+                <div class="flex items-center gap-2.5">
+                  <SkeletonBlock class="h-5 w-20" />
+                  <SkeletonBlock class="h-3 w-20" />
+                </div>
+              </div>
+              <SkeletonBlock class="h-10 w-32 flex-shrink-0" />
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Empty State -->
-      <div v-if="!isLoading && inventorySections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
+      <div v-else-if="inventorySections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
         <Package class="w-7 h-7 text-white/45" />
         <span class="font-sans uppercase tracking-[0.22em] text-[10px] text-white/70">
           {{ inventory.length === 0 ? 'No inventory items logged yet' : 'No stock items in this category' }}
@@ -241,15 +319,15 @@ onMounted(async () => {
       </div>
 
       <!-- Categorized Inventory Sections -->
-      <div v-else :class="{ 'skeleton-layout': isLoading }" :inert="isLoading" class="space-y-12">
-        <section v-for="section in isLoading ? stockGroups : inventorySections" :key="section.key" class="space-y-5">
+      <div v-else class="space-y-12">
+        <section v-for="section in inventorySections" :key="section.key" class="space-y-5">
           <div class="flex items-end justify-between gap-5 pb-3 border-b border-white/20">
             <div class="flex items-baseline gap-3.5 min-w-0">
               <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.12em] text-white uppercase leading-none">
-                <span data-skeleton-text>{{ section.name }}</span>
+                {{ section.name }}
               </h2>
               <span class="text-[11px] font-mono text-white/65">
-                <span data-skeleton-text>{{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}</span>
+                {{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}
               </span>
             </div>
           </div>
@@ -258,7 +336,7 @@ onMounted(async () => {
             <div
               v-for="item in section.items"
               :key="item.id"
-              class="px-5 py-4 rounded-sm bg-white/[0.04] border flex items-center justify-between gap-4 hover:bg-white/[0.07] transition-colors"
+              class="lux-card-hover px-5 py-4 rounded-sm bg-white/[0.04] border flex items-center justify-between gap-4 hover:bg-white/[0.07]"
               :class="Number(item.current_stock) <= 0 || item.is_low_stock
                 ? 'border-rose-400/35 hover:border-rose-400/60'
                 : 'border-white/15 hover:border-white/30'"
@@ -266,11 +344,11 @@ onMounted(async () => {
               <!-- Item Name & Clean Status -->
               <div class="min-w-0 space-y-2">
                 <h3 class="font-alegreya text-[18px] sm:text-[19px] text-white truncate leading-snug">
-                  <span data-skeleton-text>{{ item.item_name }}</span>
+                  {{ item.item_name }}
                 </h3>
                 <div class="flex flex-wrap items-center gap-2.5">
-                  <span data-skeleton-box
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] leading-none font-medium tracking-[0.04em] border"
+                  <span
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-[10px] leading-none font-medium uppercase tracking-[0.12em] border"
                     :class="Number(item.current_stock) <= 0 || item.is_low_stock
                       ? 'bg-rose-500/25 border-rose-400/60 text-rose-100'
                       : 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'"
@@ -283,13 +361,13 @@ onMounted(async () => {
                   </span>
 
                   <span class="text-xs font-sans text-white/65">
-                    <span data-skeleton-text>{{ item.category }}</span>
+                    {{ item.category }}
                   </span>
                 </div>
               </div>
 
               <!-- Minimal Inline Stock Stepper -->
-              <div data-skeleton-box class="inline-flex items-center rounded-sm border border-white/25 bg-obsidian-950/80 divide-x divide-white/15 flex-shrink-0">
+              <div class="inline-flex items-center rounded-sm border border-white/25 bg-obsidian-950/80 divide-x divide-white/15 flex-shrink-0">
                 <button
                   type="button"
                   :disabled="Number(item.current_stock) === 0"
@@ -330,16 +408,17 @@ onMounted(async () => {
     </main>
 
     <!-- Quantity Adjustment / Stock Movement Modal -->
-    <div
-      v-if="correctionItem"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="quantity-correction-title"
-      class="fixed inset-0 z-50 bg-obsidian-950/85 backdrop-blur-sm flex items-center justify-center p-4"
-      @keydown.esc="!correctionBusy && (correctionItem = null)"
-      @click.self="!correctionBusy && (correctionItem = null)"
-    >
-      <form @submit.prevent="correctQuantity" class="w-full max-w-md rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
+    <Transition name="lux-modal">
+      <div
+        v-if="correctionItem"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="quantity-correction-title"
+        class="fixed inset-0 z-50 bg-obsidian-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+        @keydown.esc="!correctionBusy && (correctionItem = null)"
+        @click.self="!correctionBusy && (correctionItem = null)"
+      >
+        <form ref="correctionModalRef" @submit.prevent="correctQuantity" novalidate class="lux-modal-panel w-full max-w-md rounded-none bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
         <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
 
         <div class="px-6 py-4 border-b border-white/15 flex items-center justify-between gap-4">
@@ -357,27 +436,39 @@ onMounted(async () => {
           </button>
         </div>
 
-        <div class="p-6 space-y-5">
-          <p class="font-alegreya text-lg text-white leading-snug">{{ correctionItem.item_name }}</p>
+        <div class="p-6 space-y-4">
+          <div class="flex items-baseline justify-between gap-3">
+            <p class="font-alegreya text-lg text-white leading-snug">{{ correctionItem.item_name }}</p>
+            <span class="font-mono text-xs text-ivory/55 tabular-nums flex-shrink-0">Current: {{ correctionItem.current_stock }}</span>
+          </div>
 
-          <div>
-            <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-2">
+          <div :data-error="Boolean(quantityError)">
+            <label for="inv-correction-qty" class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-2">
               {{ movementType === 'adjustment' ? 'Available quantity' : movementType === 'stock_in' ? 'Quantity to add' : 'Quantity to remove' }}
             </label>
             <input
+              id="inv-correction-qty"
               v-model="correctionQuantity"
               type="number"
               :min="movementType === 'adjustment' ? 0 : 1"
               max="2147483647"
               step="1"
-              required
-              class="block w-full rounded-sm bg-obsidian-950/90 border border-white/20 px-3.5 py-2.5 text-base font-mono text-white focus:border-white/70 focus:outline-none transition-colors"
+              :aria-invalid="Boolean(quantityError)"
+              :aria-describedby="quantityError ? 'inv-correction-qty-msg' : undefined"
+              @blur="handleQuantityBlur"
+              @input="handleQuantityInput"
+              class="block w-full rounded-none bg-obsidian-950/90 border px-3.5 py-2.5 text-base font-mono text-white focus:outline-none transition-colors"
+              :class="quantityError ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
             />
+            <FormFieldMessage id="inv-correction-qty-msg" :error="quantityError" />
           </div>
 
-          <p v-if="movementError" role="alert" class="p-3 rounded-sm bg-rose-950/60 border border-rose-400/45 text-xs text-rose-100">
-            {{ movementError }}
-          </p>
+          <Transition name="alert-slide">
+            <div v-if="movementError" role="alert" class="p-3 rounded-none bg-rose-950/60 border border-rose-400/45 text-xs text-rose-100 flex items-start gap-2">
+              <AlertCircle class="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{{ movementError }}</span>
+            </div>
+          </Transition>
 
           <div class="pt-4 border-t border-white/15 flex items-center justify-end gap-2.5">
             <button
@@ -385,14 +476,14 @@ onMounted(async () => {
               type="button"
               :disabled="correctionBusy"
               @click="correctionItem = null"
-              class="px-4 py-2 rounded-sm font-sans text-[10px] uppercase tracking-[0.18em] text-white/70 hover:text-white disabled:opacity-50 transition-colors"
+              class="lux-btn px-4 py-2 rounded-sm font-sans text-[10px] uppercase tracking-[0.18em] text-white/70 hover:text-white disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
               :disabled="correctionBusy"
-              class="px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-200 disabled:opacity-50 inline-flex items-center gap-1.5 transition-colors"
+              class="lux-btn px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-200 disabled:opacity-50 inline-flex items-center gap-1.5"
               :aria-busy="correctionBusy"
             >
               <Loader2 v-if="correctionBusy" class="w-3.5 h-3.5 animate-spin" />
@@ -401,6 +492,7 @@ onMounted(async () => {
           </div>
         </div>
       </form>
-    </div>
+      </div>
+    </Transition>
   </div>
 </template>

@@ -23,12 +23,13 @@ const handleLogout = async () => {
 </script>
 
 <template>
-  <div
-    v-if="isOpen" role="dialog" aria-modal="true" aria-label="Account settings"
-    class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-sm"
-    @click.self="emit('close')"
-  >
-    <div class="relative w-full max-w-md rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
+  <Transition name="lux-modal">
+    <div
+      v-if="isOpen" role="dialog" aria-modal="true" aria-label="Account settings"
+      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-sm"
+      @click.self="emit('close')"
+    >
+      <div class="lux-modal-panel relative w-full max-w-md rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
       <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
 
       <!-- Modal Header -->
@@ -54,7 +55,7 @@ const handleLogout = async () => {
         <!-- Identity Strip -->
         <div class="flex items-center justify-between gap-3 pb-5 border-b border-white/15">
           <div class="flex items-center gap-3.5 min-w-0">
-            <div class="w-11 h-11 rounded-full bg-white/[0.06] border border-white/20 flex items-center justify-center text-white flex-shrink-0">
+            <div class="w-11 h-11 rounded-none bg-white/[0.06] border border-white/20 flex items-center justify-center text-white flex-shrink-0">
               <User class="w-5 h-5 text-white/85" />
             </div>
             <div class="min-w-0">
@@ -69,7 +70,7 @@ const handleLogout = async () => {
 
           <span
             v-if="role"
-            class="px-2.5 py-1 rounded-full bg-white/10 border border-white/20 font-sans text-[10px] leading-none font-medium uppercase tracking-[0.16em] text-white flex-shrink-0"
+            class="px-2.5 py-1 rounded-none bg-white/10 border border-white/25 font-sans text-[10px] leading-none font-medium uppercase tracking-[0.18em] text-white flex-shrink-0"
           >
             {{ role }}
           </span>
@@ -103,7 +104,7 @@ const handleLogout = async () => {
             v-if="isStaffOrAdmin"
             type="button"
             @click="goToAdmin"
-            class="w-full sm:w-auto px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold tracking-[0.2em] uppercase hover:bg-brass-200 active:scale-[0.98] transition-all inline-flex items-center justify-center gap-1.5"
+            class="lux-btn w-full sm:w-auto px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold tracking-[0.2em] uppercase hover:bg-brass-200 inline-flex items-center justify-center gap-1.5"
           >
             <Shield class="w-3.5 h-3.5" />
             <span>Operations Portal</span>
@@ -112,7 +113,7 @@ const handleLogout = async () => {
           <button
             type="button"
             :disabled="isSigningOut" @click="handleLogout"
-            class="w-full sm:w-auto ml-auto px-4 py-2.5 rounded-sm border border-rose-400/45 bg-rose-500/10 text-rose-200 text-[10px] font-sans font-medium tracking-[0.2em] uppercase hover:bg-rose-500/20 hover:border-rose-400 transition-colors inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+            class="lux-btn w-full sm:w-auto ml-auto px-4 py-2.5 rounded-sm border border-rose-400/45 bg-rose-500/10 text-rose-200 text-[10px] font-sans font-medium tracking-[0.2em] uppercase hover:bg-rose-500/20 hover:border-rose-400 inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
             :aria-busy="isSigningOut"
           >
             <Loader2 v-if="isSigningOut" class="w-3.5 h-3.5 animate-spin" />
@@ -122,5 +123,6 @@ const handleLogout = async () => {
         </div>
       </div>
     </div>
-  </div>
+    </div>
+  </Transition>
 </template>

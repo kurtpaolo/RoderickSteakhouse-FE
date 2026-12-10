@@ -17,6 +17,9 @@ const adminNavItems = [
   ] : []),
   { name: 'MENU', path: '/admin/menu' },
   { name: 'INVENTORY', path: '/admin/inventory' },
+  ...(role.value === 'admin' ? [
+    { name: 'AUDIT LOG', path: '/admin/audit-logs' },
+  ] : []),
 ]
 
 const navigateTo = (path) => {
@@ -85,7 +88,7 @@ onUnmounted(() => {
       <div class="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
         <router-link
           to="/" aria-label="Return to public site"
-          class="h-9 px-3.5 border border-ivory/20 text-ivory/75 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/55 hover:text-ivory inline-flex items-center gap-1.5 transition-colors"
+          class="lux-btn h-9 px-3.5 border border-ivory/20 text-ivory/75 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/55 hover:text-ivory inline-flex items-center gap-1.5"
         >
           <Home class="w-3.5 h-3.5" />
           <span class="hidden sm:inline">Home</span>
@@ -94,7 +97,7 @@ onUnmounted(() => {
         <button
           type="button"
           aria-label="Sign out" :disabled="isSigningOut" @click="handleSignOut"
-          class="h-9 px-3.5 border border-rose-500/35 text-rose-300 font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-rose-500/10 hover:border-rose-400/60 inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+          class="lux-btn h-9 px-3.5 border border-rose-500/35 text-rose-300 font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-rose-500/10 hover:border-rose-400/60 inline-flex items-center gap-1.5 disabled:opacity-50"
           :aria-busy="isSigningOut"
         >
           <Loader2 v-if="isSigningOut" class="w-3.5 h-3.5 animate-spin" />

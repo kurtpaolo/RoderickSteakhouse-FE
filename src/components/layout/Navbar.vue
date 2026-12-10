@@ -6,7 +6,7 @@ import { User, LogOut, Settings, Shield, Loader2 } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
-const { user, isAuthenticated, isStaffOrAdmin, logout, isSigningOut } = useAuth()
+const { user, displayName, isAuthenticated, isStaffOrAdmin, logout, isSigningOut } = useAuth()
 
 const emit = defineEmits(['open-reserve', 'open-auth', 'open-settings'])
 
@@ -88,7 +88,7 @@ const navigateTo = (path) => {
         </button>
 
         <button
-          v-if="isAuthenticated"
+          v-if="isAuthenticated && !isStaffOrAdmin"
           type="button"
           @click="navigateTo('/my-bookings')"
           class="relative py-2 transition-colors hover:text-ivory"
@@ -118,7 +118,7 @@ const navigateTo = (path) => {
         <button
           type="button"
           @click="emit('open-reserve')"
-          class="px-4 sm:px-6 py-2 sm:py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] uppercase hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all whitespace-nowrap"
+          class="lux-btn px-4 sm:px-6 py-2 sm:py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] uppercase hover:bg-brass-300 hover:border-brass-300 whitespace-nowrap"
         >
           Reserve Now
         </button>
@@ -129,7 +129,7 @@ const navigateTo = (path) => {
             type="button"
             @click="isDropdownOpen = !isDropdownOpen"
             aria-label="Account Menu"
-            class="h-9 w-9 bg-obsidian-900 border flex items-center justify-center transition-colors"
+            class="lux-btn h-9 w-9 bg-obsidian-900 border flex items-center justify-center"
             :class="isDropdownOpen
               ? 'border-ivory/70 text-ivory'
               : 'border-ivory/20 text-ivory/75 hover:border-ivory/55 hover:text-ivory'"
@@ -137,55 +137,58 @@ const navigateTo = (path) => {
             <User class="w-4 h-4" />
           </button>
 
-          <div
-            v-if="isDropdownOpen"
-            class="absolute right-0 mt-2.5 w-52 bg-obsidian-900 border border-ivory/20 shadow-2xl z-50 overflow-hidden"
-          >
-            <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
+          <Transition name="lux-popover">
+            <div
+              v-if="isDropdownOpen"
+              style="transform-origin: top right;"
+              class="absolute right-0 mt-2.5 w-52 bg-obsidian-900 border border-ivory/20 shadow-2xl z-50 overflow-hidden"
+            >
+              <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
 
-            <div v-if="user" class="px-4 py-3 border-b border-ivory/10 bg-obsidian-950/60">
-              <div class="font-alegreya text-[15px] text-ivory leading-tight truncate">
-                {{ user.name || 'Patron' }}
+              <div v-if="user" class="px-4 py-3 border-b border-ivory/10 bg-obsidian-950/60">
+                <div class="font-alegreya text-[15px] text-ivory leading-tight truncate">
+                  {{ displayName || 'Patron' }}
+                </div>
+                <div class="font-mono text-[10px] text-ivory/45 truncate mt-0.5">
+                  {{ user.email }}
+                </div>
               </div>
-              <div class="font-mono text-[10px] text-ivory/45 truncate mt-0.5">
-                {{ user.email }}
+
+              <div class="py-1.5">
+                <button
+                  v-if="isStaffOrAdmin"
+                  type="button"
+                  @click="handleGoAdmin"
+                  class="w-full px-4 py-2.5 text-left font-sans text-[10px] uppercase tracking-[0.2em] text-brass-300 hover:bg-ivory/5 flex items-center gap-2.5 transition-colors"
+                >
+                  <Shield class="w-3.5 h-3.5" />
+                  <span>Admin</span>
+                </button>
+
+                <button
+                  type="button"
+                  @click="handleOpenSettings"
+                  class="w-full px-4 py-2.5 text-left font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/80 hover:text-ivory hover:bg-ivory/5 flex items-center gap-2.5 transition-colors"
+                >
+                  <Settings class="w-3.5 h-3.5 text-ivory/55" />
+                  <span>Settings</span>
+                </button>
+
+                <div class="my-1 border-t border-ivory/10"></div>
+
+                <button
+                  type="button"
+                  :disabled="isSigningOut" @click="handleLogout"
+                  class="w-full px-4 py-2.5 text-left font-sans text-[10px] uppercase tracking-[0.2em] text-rose-300 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors disabled:opacity-50"
+                  :aria-busy="isSigningOut"
+                >
+                  <Loader2 v-if="isSigningOut" class="w-3.5 h-3.5 animate-spin" />
+                  <LogOut v-else class="w-3.5 h-3.5" />
+                  <span>{{ isSigningOut ? 'Signing out...' : 'Log Out' }}</span>
+                </button>
               </div>
             </div>
-
-            <div class="py-1.5">
-              <button
-                v-if="isStaffOrAdmin"
-                type="button"
-                @click="handleGoAdmin"
-                class="w-full px-4 py-2.5 text-left font-sans text-[10px] uppercase tracking-[0.2em] text-brass-300 hover:bg-ivory/5 flex items-center gap-2.5 transition-colors"
-              >
-                <Shield class="w-3.5 h-3.5" />
-                <span>Admin</span>
-              </button>
-
-              <button
-                type="button"
-                @click="handleOpenSettings"
-                class="w-full px-4 py-2.5 text-left font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/80 hover:text-ivory hover:bg-ivory/5 flex items-center gap-2.5 transition-colors"
-              >
-                <Settings class="w-3.5 h-3.5 text-ivory/55" />
-                <span>Settings</span>
-              </button>
-
-              <div class="my-1 border-t border-ivory/10"></div>
-
-              <button
-                type="button"
-                :disabled="isSigningOut" @click="handleLogout"
-                class="w-full px-4 py-2.5 text-left font-sans text-[10px] uppercase tracking-[0.2em] text-rose-300 hover:bg-rose-500/10 flex items-center gap-2.5 transition-colors disabled:opacity-50"
-                :aria-busy="isSigningOut"
-              >
-                <Loader2 v-if="isSigningOut" class="w-3.5 h-3.5 animate-spin" />
-                <LogOut v-else class="w-3.5 h-3.5" />
-                <span>{{ isSigningOut ? 'Signing out...' : 'Log Out' }}</span>
-              </button>
-            </div>
-          </div>
+          </Transition>
         </div>
       </div>
     </div>
@@ -203,7 +206,7 @@ const navigateTo = (path) => {
         {{ item.name }}
       </button>
       <button
-        v-if="isAuthenticated"
+        v-if="isAuthenticated && !isStaffOrAdmin"
         type="button"
         @click="navigateTo('/my-bookings')"
         :class="route.path === '/my-bookings' ? 'text-ivory font-medium border-b border-brass-300 pb-0.5' : 'text-ivory/55'"

@@ -210,17 +210,10 @@ const scrollToCategory = (catId) => {
                 <div class="mt-3.5 flex items-center justify-between gap-3">
                   <span
                     v-if="isSoldOut(item)"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/60 font-sans text-[11px] leading-none font-medium tracking-[0.05em] text-rose-100"
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-rose-500/20 border border-rose-400/55 font-sans text-[10px] leading-none font-medium uppercase tracking-[0.14em] text-rose-100"
                   >
                     <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span>
                     <span>Out of Stock</span>
-                  </span>
-                  <span
-                    v-else-if="item.stock_remaining !== null && item.stock_remaining !== undefined && item.stock_remaining <= 5"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/25 font-sans text-[11px] leading-none tabular-nums text-white"
-                  >
-                    <span class="uppercase tracking-[0.08em] text-white/75 leading-none">Qty</span>
-                    <span class="font-semibold leading-none">{{ item.stock_remaining }}</span>
                   </span>
                   <span v-else></span>
 
@@ -228,12 +221,12 @@ const scrollToCategory = (catId) => {
                     type="button"
                     :disabled="isSoldOut(item)"
                     @click="emit('open-reserve', item.id)"
-                    class="px-4 py-1.5 rounded-sm border font-sans text-[10px] font-semibold tracking-[0.18em] uppercase transition-all"
+                    class="lux-btn px-4 py-1.5 rounded-none border font-sans text-[10px] font-semibold tracking-[0.18em] uppercase"
                     :class="isSoldOut(item)
                       ? 'border-white/20 text-white/40 bg-white/[0.04] cursor-not-allowed'
-                      : 'bg-white text-obsidian-950 border-white hover:bg-brass-200 hover:border-brass-200 active:scale-[0.98]'"
+                      : 'bg-white text-obsidian-950 border-white hover:bg-brass-200 hover:border-brass-200'"
                   >
-                    {{ isSoldOut(item) ? 'Sold Out' : 'Reserve Cut' }}
+                    {{ isSoldOut(item) ? 'Sold Out' : 'Reserve' }}
                   </button>
                 </div>
               </div>

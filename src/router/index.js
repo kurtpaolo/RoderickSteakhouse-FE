@@ -11,6 +11,7 @@ import AdminBookingsView from '../views/admin/AdminBookingsView.vue'
 import AdminTablesView from '../views/admin/AdminTablesView.vue'
 import AdminMenuView from '../views/admin/AdminMenuView.vue'
 import AdminInventoryView from '../views/admin/AdminInventoryView.vue'
+import AdminAuditLogView from '../views/admin/AdminAuditLogView.vue'
 import { useAuth } from '../composables/useAuth'
 
 const routes = [
@@ -80,6 +81,12 @@ const routes = [
     meta: { isAdminArea: true, requiresAdmin: true },
   },
   {
+    path: '/admin/audit-logs',
+    name: 'admin-audit-logs',
+    component: AdminAuditLogView,
+    meta: { isAdminArea: true, requiresAdmin: true },
+  },
+  {
     path: '/:pathMatch(.*)*',
     redirect: '/',
   },
@@ -120,7 +127,7 @@ router.beforeEach(async (to) => {
     }
   }
 
-  if (role.value === 'staff' && ['admin-bookings', 'admin-tables'].includes(to.name)) return '/admin/inventory'
+  if (role.value === 'staff' && ['admin-bookings', 'admin-tables', 'admin-audit-logs'].includes(to.name)) return '/admin/inventory'
 
   if (to.meta.requiresAdmin && (!isAuthenticated.value || !isStaffOrAdmin.value)) {
     return { path: '/admin/login' }

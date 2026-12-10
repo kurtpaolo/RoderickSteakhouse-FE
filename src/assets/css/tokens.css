@@ -9,10 +9,37 @@
   --color-ivory: #F5F2EB;
   --color-muted: #9E978E;
 
-  /* Emil Kowalski animation physics curves */
+  /* Easing curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-out-tight: cubic-bezier(0.16, 1, 0.3, 1);
-  --duration-fast: 180ms;
-  --duration-normal: 250ms;
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Duration scale */
+  --duration-press: 130ms;
+  --duration-fast: 160ms;
+  --duration-normal: 220ms;
+  --duration-modal: 220ms;
+  --duration-exit: 150ms;
+  --duration-hero: 380ms;
+
+  /* Warm obsidian & ivory-paper skeleton surfaces */
+  --skeleton-dark-base: rgba(245, 242, 235, 0.055);
+  --skeleton-dark-edge: rgba(245, 242, 235, 0.09);
+  --skeleton-dark-sheen: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(197, 160, 89, 0.09) 35%,
+    rgba(245, 242, 235, 0.12) 50%,
+    rgba(197, 160, 89, 0.09) 65%,
+    transparent 100%
+  );
+  --skeleton-paper-base: rgba(20, 20, 20, 0.075);
+  --skeleton-paper-sheen: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(197, 160, 89, 0.16) 50%,
+    transparent 100%
+  );
 }
 
 body {
@@ -43,45 +70,390 @@ input[type="date"]::-webkit-calendar-picker-indicator {
   opacity: 1;
 }
 
-/* Async in-flight controls show a progress cursor alongside their spinner + action label */
-button[aria-busy="true"], label[aria-busy="true"] {
-  cursor: progress;
+/* Explicit tactile press transitions for interactive controls */
+.lux-btn {
+  transition-property: transform, background-color, border-color, color, opacity;
+  transition-duration: var(--duration-press), var(--duration-fast), var(--duration-fast), var(--duration-fast), var(--duration-fast);
+  transition-timing-function: var(--ease-out);
+}
+.lux-btn:active:not(:disabled):not([aria-busy="true"]) {
+  transform: scale(0.98);
 }
 
-/* Inline masks wrap with the real type. Control masks keep native box dimensions. */
+/* Async in-flight controls show a progress cursor and a calm brass sheen */
+button[aria-busy="true"],
+label[aria-busy="true"] {
+  cursor: progress;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Pointer-gated hover utilities so touch devices never get stuck hover states */
+@media (hover: hover) and (pointer: fine) {
+  .lux-card-hover {
+    transition-property: border-color, background-color, transform;
+    transition-duration: var(--duration-fast);
+    transition-timing-function: var(--ease-out);
+  }
+  .lux-card-hover:hover {
+    border-color: rgba(245, 242, 235, 0.28);
+  }
+  .lux-img-hover {
+    transition: transform 650ms var(--ease-out);
+  }
+  .lux-img-hover:hover {
+    transform: scale(1.03);
+  }
+}
+
+/* Shared GPU-composited skeleton shimmer */
+.lux-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--skeleton-dark-base);
+}
+.lux-skeleton--paper {
+  background-color: var(--skeleton-paper-base);
+}
+
+/* Backwards-compatible skeleton masks kept for untouched views (e.g. MenuView) */
 .skeleton-layout [data-skeleton-text],
 .skeleton-layout [data-skeleton-box] {
   color: transparent !important;
   text-shadow: none !important;
-  background-color: var(--skeleton-base, #252525) !important;
-  border-color: transparent !important;
+  background-color: var(--skeleton-base, var(--skeleton-dark-base)) !important;
+  border-color: rgba(245, 242, 235, 0.08) !important;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
-.skeleton-layout [data-skeleton-box] > * { visibility: hidden; }
-.skeleton-layout [data-skeleton-text] { border-radius: .12em; }
-.skeleton-layout [data-skeleton-text] * { color: transparent !important; }
+.skeleton-layout [data-skeleton-box] > * {
+  visibility: hidden;
+}
+.skeleton-layout [data-skeleton-text] {
+  border-radius: 2px;
+}
+.skeleton-layout [data-skeleton-text] * {
+  color: transparent !important;
+}
+
+/* --------------------------------------------------------------------------
+ * Reusable Vue <Transition> recipes (compositor-only: transform + opacity)
+ * -------------------------------------------------------------------------- */
+
+/* Directional route spatial glide (zero opacity-0 blink gap) */
+.page-glide-forward-enter-active,
+.page-glide-back-enter-active {
+  transition: transform 220ms var(--ease-out), opacity 180ms var(--ease-out);
+}
+.page-glide-forward-leave-active,
+.page-glide-back-leave-active {
+  display: none;
+}
+.page-glide-forward-enter-from {
+  opacity: 0.94;
+  transform: translateX(16px);
+}
+.page-glide-back-enter-from {
+  opacity: 0.94;
+  transform: translateX(-16px);
+}
+
+/* Modal backdrop + dialog panel (add .lux-modal-panel on the inner dialog card) */
+.lux-modal-enter-active {
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+.lux-modal-leave-active {
+  transition: opacity var(--duration-exit) var(--ease-out);
+}
+.lux-modal-enter-from,
+.lux-modal-leave-to {
+  opacity: 0;
+}
+.lux-modal-enter-active .lux-modal-panel {
+  transition: opacity var(--duration-modal) var(--ease-out), transform var(--duration-modal) var(--ease-out);
+}
+.lux-modal-leave-active .lux-modal-panel {
+  transition: opacity var(--duration-exit) var(--ease-out), transform var(--duration-exit) var(--ease-out);
+}
+.lux-modal-enter-from .lux-modal-panel {
+  opacity: 0;
+  transform: scale(0.96) translateY(6px);
+}
+.lux-modal-leave-to .lux-modal-panel {
+  opacity: 0;
+  transform: scale(0.98) translateY(3px);
+}
+
+/* Popovers & dropdowns opening downward (or upward when flipped) */
+.lux-popover-enter-active,
+.lux-popover-up-enter-active {
+  transition: opacity var(--duration-fast) var(--ease-out), transform var(--duration-fast) var(--ease-out);
+}
+.lux-popover-leave-active,
+.lux-popover-up-leave-active {
+  transition: opacity 110ms var(--ease-out), transform 110ms var(--ease-out);
+}
+.lux-popover-enter-active,
+.lux-popover-leave-active {
+  transform-origin: top center;
+}
+.lux-popover-enter-from {
+  opacity: 0;
+  transform: scale(0.97) translateY(-4px);
+}
+.lux-popover-leave-to {
+  opacity: 0;
+  transform: scale(0.98) translateY(-2px);
+}
+.lux-popover-up-enter-active,
+.lux-popover-up-leave-active {
+  transform-origin: bottom center;
+}
+.lux-popover-up-enter-from {
+  opacity: 0;
+  transform: scale(0.97) translateY(4px);
+}
+.lux-popover-up-leave-to {
+  opacity: 0;
+  transform: scale(0.98) translateY(2px);
+}
+
+/* Mobile navbar drawer */
+.lux-drawer-enter-active {
+  transition: opacity 190ms var(--ease-out), transform 190ms var(--ease-out);
+}
+.lux-drawer-leave-active {
+  transition: opacity 130ms var(--ease-out), transform 130ms var(--ease-out);
+}
+.lux-drawer-enter-from {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.lux-drawer-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* Reservation 4-step directional slides */
+.step-forward-enter-active,
+.step-back-enter-active {
+  transition: opacity var(--duration-normal) var(--ease-out), transform var(--duration-normal) var(--ease-out);
+}
+.step-forward-leave-active,
+.step-back-leave-active {
+  transition: opacity 130ms var(--ease-out), transform 130ms var(--ease-out);
+}
+.step-forward-enter-from {
+  opacity: 0;
+  transform: translateX(14px);
+}
+.step-forward-leave-to {
+  opacity: 0;
+  transform: translateX(-10px);
+}
+.step-back-enter-from {
+  opacity: 0;
+  transform: translateX(-14px);
+}
+.step-back-leave-to {
+  opacity: 0;
+  transform: translateX(10px);
+}
+
+/* Inline panels & dish configurator reveal */
+.panel-reveal-enter-active {
+  transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+}
+.panel-reveal-leave-active {
+  transition: opacity 130ms var(--ease-out), transform 130ms var(--ease-out);
+}
+.panel-reveal-enter-from {
+  opacity: 0;
+  transform: translateY(6px) scale(0.99);
+}
+.panel-reveal-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* Inline alert & status banners */
+.alert-slide-enter-active {
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.alert-slide-leave-active {
+  transition: opacity 120ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.alert-slide-enter-from {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.alert-slide-leave-to {
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+/* Global full-screen status overlay (signing out) */
+.overlay-fade-enter-active {
+  transition: opacity 180ms var(--ease-out);
+}
+.overlay-fade-leave-active {
+  transition: opacity 140ms var(--ease-out);
+}
+.overlay-fade-enter-from,
+.overlay-fade-leave-to {
+  opacity: 0;
+}
+
+/* Subtle list row enter/exit for pre-order summary items */
+.list-row-enter-active {
+  transition: opacity 180ms var(--ease-out), transform 180ms var(--ease-out);
+}
+.list-row-leave-active {
+  transition: opacity 130ms var(--ease-out), transform 130ms var(--ease-out);
+}
+.list-row-enter-from {
+  opacity: 0;
+  transform: translateY(4px);
+}
+.list-row-leave-to {
+  opacity: 0;
+  transform: translateX(-6px);
+}
+
+/* --------------------------------------------------------------------------
+ * Keyframe motion (enabled only when user allows motion)
+ * -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: no-preference) {
+  /* GPU-composited shimmer sweep for SkeletonBlock */
+  .lux-skeleton::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: var(--skeleton-dark-sheen);
+    transform: translateX(-100%);
+    animation: lux-shimmer 1.6s var(--ease-in-out) infinite;
+    pointer-events: none;
+  }
+  .lux-skeleton--paper::after {
+    background-image: var(--skeleton-paper-sheen);
+  }
+
+  /* Subtle traveling sheen across async buttons while aria-busy="true" */
+  button[aria-busy="true"]::after,
+  label[aria-busy="true"]::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image: linear-gradient(
+      105deg,
+      transparent 20%,
+      rgba(197, 160, 89, 0.16) 50%,
+      transparent 80%
+    );
+    transform: translateX(-100%);
+    animation: lux-shimmer 1.35s var(--ease-in-out) infinite;
+    pointer-events: none;
+  }
+
+  @keyframes lux-shimmer {
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+
+  /* Indeterminate brass hairline track for LoadingPlaceholder */
+  @keyframes action-progress {
+    0% { transform: translateX(-95%); }
+    100% { transform: translateX(285%); }
+  }
+
+  /* Upgraded palette sweep for backwards-compatible .skeleton-layout (MenuView) */
   .skeleton-layout :is([data-skeleton-text], [data-skeleton-box]) {
-    background-image: linear-gradient(105deg, transparent 32%, var(--skeleton-light, #424242) 50%, transparent 68%) !important;
-    background-size: 260% 100% !important;
-    animation: skeleton-sweep 1.55s ease-in-out infinite;
+    background-image: linear-gradient(
+      105deg,
+      transparent 30%,
+      var(--skeleton-light, rgba(197, 160, 89, 0.13)) 50%,
+      transparent 70%
+    ) !important;
+    background-size: 240% 100% !important;
+    animation: skeleton-sweep 1.6s var(--ease-in-out) infinite;
   }
   @keyframes skeleton-sweep {
     from { background-position: 100% 0; }
     to { background-position: 0% 0; }
   }
-  .cutlery-loading { animation: cutlery-loading 1.6s linear infinite; }
-  @keyframes cutlery-loading { to { transform: rotate(1turn); } }
-  .page-stage > :first-child {
-    animation: page-arrive var(--duration-fast) var(--ease-out-tight);
+
+  /* Calm breathing opacity for loading cutlery emblems (replaces 360deg spin) */
+  .cutlery-loading {
+    animation: cutlery-breath 1.6s ease-in-out infinite;
   }
-  @keyframes page-arrive { from { opacity: .65; } to { opacity: 1; } }
-  [role="dialog"][aria-modal="true"] {
-    animation: dialog-arrive var(--duration-fast) var(--ease-out-tight);
+  @keyframes cutlery-breath {
+    0%, 100% { opacity: 0.3; }
+    50% { opacity: 0.72; }
   }
-  @keyframes dialog-arrive { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Home hero non-uniform editorial entrance (total <= 480ms) */
+  .hero-enter-lead {
+    animation: hero-rise 340ms var(--ease-out) both;
+  }
+  .hero-enter-support {
+    animation: hero-rise 280ms var(--ease-out) 80ms both;
+  }
+  .hero-enter-actions {
+    animation: hero-rise 260ms var(--ease-out) 150ms both;
+  }
+  .hero-enter-cue {
+    animation: hero-fade 240ms var(--ease-out) 240ms both;
+  }
+  @keyframes hero-rise {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes hero-fade {
+    from { opacity: 0; }
+    to { opacity: 0.55; }
+  }
+
+  /* Step 4 confirmation calm delight moment (total <= 420ms) */
+  .confirm-badge-enter {
+    animation: confirm-badge 260ms var(--ease-out) both;
+  }
+  .confirm-title-enter {
+    animation: hero-rise 220ms var(--ease-out) 70ms both;
+  }
+  .confirm-card-enter {
+    animation: hero-rise 240ms var(--ease-out) 130ms both;
+  }
+  @keyframes confirm-badge {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: scale(1); }
+  }
 }
+
+/* Reduced-motion graceful fallback: drop spatial slide/scale to clean fades */
 @media (prefers-reduced-motion: reduce) {
-  .animate-pulse { animation: none; }
+  .animate-pulse {
+    animation: none;
+  }
+  .page-glide-forward-enter-from,
+  .page-glide-back-enter-from,
+  .lux-modal-enter-from .lux-modal-panel,
+  .lux-modal-leave-to .lux-modal-panel,
+  .lux-popover-enter-from,
+  .lux-popover-leave-to,
+  .lux-popover-up-enter-from,
+  .lux-popover-up-leave-to,
+  .lux-drawer-enter-from,
+  .lux-drawer-leave-to,
+  .step-forward-enter-from,
+  .step-forward-leave-to,
+  .step-back-enter-from,
+  .step-back-leave-to,
+  .panel-reveal-enter-from,
+  .panel-reveal-leave-to,
+  .alert-slide-enter-from,
+  .alert-slide-leave-to,
+  .list-row-enter-from,
+  .list-row-leave-to {
+    transform: none !important;
+  }
 }

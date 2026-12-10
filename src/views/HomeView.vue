@@ -32,7 +32,7 @@ const goToAbout = () => {
       <!-- Centerpiece Lockup -->
       <div class="relative z-10 w-full mx-auto flex flex-col items-center">
         <!-- RODE — Roderick Steakhouse — RICK Row -->
-        <div class="w-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-5 md:gap-7 select-none">
+        <div class="hero-enter-lead w-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-5 md:gap-7 select-none">
           <span
             class="justify-self-end font-hegarty font-normal uppercase text-white opacity-[0.55] leading-none tracking-[0.015em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
           >
@@ -53,17 +53,17 @@ const goToAbout = () => {
         </div>
 
         <!-- Tagline: Bacasime Antique -->
-        <p class="mt-6 sm:mt-8 text-center font-bacasime text-white/95 leading-[1.2] tracking-[0.02em] drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)] text-[clamp(1.2rem,2.3vw,2.05rem)]">
+        <p class="hero-enter-support mt-6 sm:mt-8 text-center font-bacasime text-white/95 leading-[1.2] tracking-[0.02em] drop-shadow-[0_2px_12px_rgba(0,0,0,0.75)] text-[clamp(1.2rem,2.3vw,2.05rem)]">
           Crafted Over Fire.<br />
           Aged to Perfection.
         </p>
 
         <!-- Action Buttons: Reserve & Menu -->
-        <div class="mt-9 sm:mt-11 flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-5 w-full sm:w-auto">
+        <div class="hero-enter-actions mt-9 sm:mt-11 flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-5 w-full sm:w-auto">
           <button
             type="button"
             @click="emit('open-reserve')"
-            class="w-full sm:w-auto min-w-[190px] px-8 py-3 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] sm:text-xs font-semibold tracking-[0.24em] uppercase hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm"
+            class="lux-btn w-full sm:w-auto min-w-[190px] px-8 py-3 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] sm:text-xs font-semibold tracking-[0.24em] uppercase hover:bg-brass-300 hover:border-brass-300 shadow-[0_8px_24px_rgba(0,0,0,0.45)] backdrop-blur-sm"
           >
             Reserve a Table
           </button>
@@ -71,7 +71,7 @@ const goToAbout = () => {
           <button
             type="button"
             @click="goToMenu"
-            class="w-full sm:w-auto min-w-[190px] px-8 py-3 bg-obsidian-950/55 text-ivory border border-ivory/55 font-sans text-[11px] sm:text-xs font-medium tracking-[0.24em] uppercase hover:bg-obsidian-950/80 hover:border-ivory active:scale-[0.98] transition-all shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-sm"
+            class="lux-btn w-full sm:w-auto min-w-[190px] px-8 py-3 bg-obsidian-950/55 text-ivory border border-ivory/55 font-sans text-[11px] sm:text-xs font-medium tracking-[0.24em] uppercase hover:bg-obsidian-950/80 hover:border-ivory shadow-[0_8px_24px_rgba(0,0,0,0.35)] backdrop-blur-sm"
           >
             Explore Menu
           </button>
@@ -79,7 +79,7 @@ const goToAbout = () => {
       </div>
 
       <!-- Subtle Bottom Scroll Hint -->
-      <div class="absolute bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-50 hover:opacity-90 transition-opacity cursor-pointer" @click="goToAbout">
+      <div class="hero-enter-cue absolute bottom-5 left-1/2 -translate-x-1/2 flex flex-col items-center opacity-50 hover:opacity-90 transition-opacity cursor-pointer" @click="goToAbout">
         <span class="text-[9px] uppercase tracking-[0.25em] text-ivory mb-1 font-sans">The Story</span>
         <div class="w-[1px] h-5 bg-gradient-to-b from-ivory/80 to-transparent animate-pulse"></div>
       </div>
@@ -141,7 +141,7 @@ const goToAbout = () => {
               <img
                 src="/info-picture.jpg"
                 alt="Sommelier presenting Champagne and crystal coupes"
-                class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+                class="lux-img-hover w-full h-full object-cover object-center"
                 loading="lazy"
               />
             </div>
@@ -150,7 +150,7 @@ const goToAbout = () => {
               <img
                 src="/info-picture2.jpg"
                 alt="Chef slicing dry-aged steak tableside"
-                class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+                class="lux-img-hover w-full h-full object-cover object-center"
                 loading="lazy"
               />
             </div>
@@ -159,7 +159,7 @@ const goToAbout = () => {
               <img
                 src="/info-picture3.jpg"
                 alt="Open-flame kitchen preparation"
-                class="w-full h-full object-cover object-center hover:scale-[1.03] transition-transform duration-700"
+                class="lux-img-hover w-full h-full object-cover object-center"
                 loading="lazy"
               />
             </div>

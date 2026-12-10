@@ -4,7 +4,9 @@ import { ChevronDown, Check } from 'lucide-vue-next'
 
 const selectId = `lux-select-${crypto.randomUUID()}`
 const props = defineProps({
+  id: { type: String, default: '' },
   ariaLabel: { type: String, default: '' },
+  ariaDescribedby: { type: String, default: '' },
   modelValue: {
     type: [String, Number, null],
     default: null,
@@ -39,9 +41,10 @@ const props = defineProps({
   },
 })
 
-const emit = defineEmits(['update:modelValue', 'change'])
+const emit = defineEmits(['update:modelValue', 'change', 'blur'])
 
 const isOpen = ref(false)
+const isUpward = ref(false)
 const triggerRef = ref(null)
 const menuRef = ref(null)
 const menuStyle = ref({})
@@ -72,6 +75,7 @@ const updatePosition = () => {
   const spaceBelow = window.innerHeight - rect.bottom
   const menuHeight = Math.min(240, Math.max(44, props.options.length * 36 + 10))
   const openUpward = spaceBelow < menuHeight + 12 && rect.top > spaceBelow
+  isUpward.value = openUpward
 
   menuStyle.value = {
     position: 'fixed',
@@ -105,10 +109,17 @@ const openMenu = async () => {
   updatePosition()
 }
 
-const closeMenu = () => {
+const closeMenu = (notifyBlur = false) => {
   if (!isOpen.value) return
   isOpen.value = false
   detachListeners()
+  if (notifyBlur) emit('blur')
+}
+
+const handleTriggerBlur = (e) => {
+  const nextFocused = e?.relatedTarget
+  if (isOpen.value && nextFocused && menuRef.value?.contains(nextFocused)) return
+  if (!isOpen.value) emit('blur')
 }
 
 const toggleMenu = () => {
@@ -181,7 +192,7 @@ const handleKeydown = (e) => {
 const handleClickOutside = (e) => {
   if (!isOpen.value) return
   if (triggerRef.value?.contains(e.target) || menuRef.value?.contains(e.target)) return
-  closeMenu()
+  closeMenu(true)
 }
 
 const handleViewportChange = (e) => {
@@ -203,6 +214,7 @@ onBeforeUnmount(() => {
   <div class="relative w-full">
     <button
       ref="triggerRef"
+      :id="id || undefined"
       type="button"
       role="combobox"
       :aria-label="ariaLabel || displayLabel"
@@ -210,8 +222,11 @@ onBeforeUnmount(() => {
       :aria-controls="selectId"
       :aria-activedescendant="isOpen && highlightedIndex >= 0 ? `${selectId}-${highlightedIndex}` : undefined"
       :aria-expanded="isOpen"
+      :aria-invalid="error ? 'true' : undefined"
+      :aria-describedby="ariaDescribedby || undefined"
       :disabled="disabled"
       @click="toggleMenu"
+      @blur="handleTriggerBlur"
       @keydown="handleKeydown"
       class="w-full flex items-center justify-between gap-2 bg-obsidian-950 border px-3 py-2 text-left transition-colors focus:outline-none disabled:opacity-50 disabled:cursor-not-allowed"
       :class="[
@@ -234,39 +249,41 @@ onBeforeUnmount(() => {
     </button>
 
     <Teleport to="body">
-      <div
-        v-if="isOpen"
-        ref="menuRef"
-        :style="menuStyle"
-        :id="selectId"
-        role="listbox"
-        class="z-[90] max-h-60 overflow-y-auto bg-obsidian-950 border border-ivory/25 shadow-2xl py-1"
-        :class="mono ? 'font-mono' : ''"
-      >
-        <div v-if="options.length === 0" class="px-3 py-2 text-xs text-ivory/50 italic">
-          {{ emptyText }}
-        </div>
-        <button
-          v-for="(opt, idx) in options"
-          :key="opt.value"
-          type="button"
-          :id="`${selectId}-${idx}`"
-          role="option"
-          :aria-selected="isSelected(opt.value)"
-          :disabled="opt.disabled"
-          @mouseenter="!opt.disabled && (highlightedIndex = idx)"
-          @click="selectOption(opt)"
-          class="w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-          :class="isSelected(opt.value)
-            ? 'bg-ivory/10 text-brass-300 font-semibold'
-            : highlightedIndex === idx && !opt.disabled
-              ? 'bg-ivory/5 text-ivory'
-              : 'text-ivory/80 hover:bg-ivory/5'"
+      <Transition :name="isUpward ? 'lux-popover-up' : 'lux-popover'">
+        <div
+          v-if="isOpen"
+          ref="menuRef"
+          :style="menuStyle"
+          :id="selectId"
+          role="listbox"
+          class="z-[90] max-h-60 overflow-y-auto bg-obsidian-950 border border-ivory/25 shadow-2xl py-1"
+          :class="mono ? 'font-mono' : ''"
         >
-          <span class="truncate">{{ opt.label }}</span>
-          <Check v-if="isSelected(opt.value)" class="w-3.5 h-3.5 text-brass-300 flex-shrink-0" />
-        </button>
-      </div>
+          <div v-if="options.length === 0" class="px-3 py-2 text-xs text-ivory/50 italic">
+            {{ emptyText }}
+          </div>
+          <button
+            v-for="(opt, idx) in options"
+            :key="opt.value"
+            type="button"
+            :id="`${selectId}-${idx}`"
+            role="option"
+            :aria-selected="isSelected(opt.value)"
+            :disabled="opt.disabled"
+            @mouseenter="!opt.disabled && (highlightedIndex = idx)"
+            @click="selectOption(opt)"
+            class="w-full px-3 py-2 text-left text-xs flex items-center justify-between gap-2 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+            :class="isSelected(opt.value)
+              ? 'bg-ivory/10 text-brass-300 font-semibold'
+              : highlightedIndex === idx && !opt.disabled
+                ? 'bg-ivory/5 text-ivory'
+                : 'text-ivory/80 hover:bg-ivory/5'"
+          >
+            <span class="truncate">{{ opt.label }}</span>
+            <Check v-if="isSelected(opt.value)" class="w-3.5 h-3.5 text-brass-300 flex-shrink-0" />
+          </button>
+        </div>
+      </Transition>
     </Teleport>
   </div>
 </template>

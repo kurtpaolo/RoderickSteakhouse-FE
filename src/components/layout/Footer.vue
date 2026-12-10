@@ -51,7 +51,7 @@ const emit = defineEmits(['open-reserve', 'open-auth'])
             <button
               type="button"
               @click="emit('open-reserve')"
-              class="px-5 py-2 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
+              class="lux-btn px-5 py-2 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300"
             >
               Reserve a Table
             </button>
@@ -59,7 +59,7 @@ const emit = defineEmits(['open-reserve', 'open-auth'])
               v-if="!isAuthenticated"
               type="button"
               @click="emit('open-auth')"
-              class="px-5 py-2 bg-transparent text-ivory/80 border border-ivory/25 font-sans text-[10px] font-medium uppercase tracking-[0.22em] hover:border-ivory/60 hover:text-ivory active:scale-[0.98] transition-all"
+              class="lux-btn px-5 py-2 bg-transparent text-ivory/80 border border-ivory/25 font-sans text-[10px] font-medium uppercase tracking-[0.22em] hover:border-ivory/60 hover:text-ivory"
             >
               Sign In
             </button>

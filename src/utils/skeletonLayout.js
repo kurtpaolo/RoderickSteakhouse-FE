@@ -19,11 +19,11 @@ export const stockGroups = [{
 }]
 
 export const bookingRows = rows(5, {
-  customer: { name: 'Reservation Guest' }, reservation_code: 'RSH-000000-0000000000',
-  status: 'pending_verification', review_status: 'pending_verification',
+  customer: { name: 'Reservation Guest' }, attendee_name: 'Reservation Guest', reservation_code: 'RSH-000000-0000000000',
+  status: 'confirmed',
   dining_area: 'Main Dining Hall', reservation_date: '0000-00-00', time_slot: '00:00:00',
-  duration_minutes: 90, guest_count: 4, assigned_table: 'T-00', total_amount: 1500,
-  payments: [{ payment_method: 'gcash' }],
+  duration_minutes: 120, guest_count: 4, assigned_table: 'T-00', total_amount: 1500,
+  payments: [{ payment_method: 'card', payment_reference_no: 'CARD-00000000', status: 'verified' }],
 })
 
 export const zoneRows = rows(4, { name: 'Main Dining Hall', required_table_deposit: 1000, active_tables_count: 2, max_capacity: 6 })

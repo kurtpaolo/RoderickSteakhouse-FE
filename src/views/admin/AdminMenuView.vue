@@ -1,15 +1,17 @@
 <script setup>
-import { menuGroups } from '../../utils/skeletonLayout'
 import DishPhoto from '../../components/ui/DishPhoto.vue'
+import SkeletonBlock from '../../components/ui/SkeletonBlock.vue'
+import FormFieldMessage from '../../components/ui/FormFieldMessage.vue'
 import { ref, computed, watch, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { Plus, Pencil, Trash2, UtensilsCrossed, Upload, X, AlertTriangle, Loader2 } from 'lucide-vue-next'
+import { Plus, Pencil, Trash2, UtensilsCrossed, Upload, X, AlertTriangle, AlertCircle, Loader2 } from 'lucide-vue-next'
 import api from '../../composables/useApi'
 import { useAuth } from '../../composables/useAuth'
 import { useAdminData } from '../../composables/useAdminData'
 import { usePublicData } from '../../composables/usePublicData'
 import { prepareImageForUpload } from '../../utils/imageUpload'
 import { scrollToFirstError } from '../../utils/formScroll'
+import { useFormValidation } from '../../composables/useFormValidation'
 import AdminHeader from '../../components/admin/AdminHeader.vue'
 import LuxSelect from '../../components/ui/LuxSelect.vue'
 import LuxCheckbox from '../../components/ui/LuxCheckbox.vue'
@@ -65,11 +67,23 @@ const toggleDish = async (item) => {
 
 const fileInputRef = ref(null)
 const dishModalRef = ref(null)
+const deleteModalRef = ref(null)
 const isSaving = ref(false)
 const modalError = ref('')
-const fieldErrors = ref({})
+const {
+  fieldErrors,
+  clearFieldError,
+  setFieldError,
+  onFieldBlur,
+  onFieldInput,
+  validateAll,
+  applyServerErrors,
+  resetValidation,
+} = useFormValidation()
 const isDeleteModalOpen = ref(false)
 const deleteConfirmName = ref('')
+const deleteConfirmTouched = ref(false)
+const deleteConfirmError = ref('')
 const deleteModalError = ref('')
 const deletingItemTarget = ref(null)
 const isDeleting = ref(false)
@@ -78,6 +92,44 @@ const deleteNameMatches = computed(() => {
   return deleteConfirmName.value.trim().toLowerCase() === 'confirm'
 })
 
+const validateDeleteConfirm = () => {
+  if (!deleteConfirmName.value.trim()) return 'Type "confirm" below to archive this dish.'
+  if (!deleteNameMatches.value) return 'Word does not match. Type "confirm" exactly to proceed.'
+  return ''
+}
+
+const handleDeleteConfirmBlur = () => {
+  deleteConfirmTouched.value = true
+  deleteConfirmError.value = validateDeleteConfirm()
+}
+
+const handleDeleteConfirmInput = () => {
+  deleteModalError.value = ''
+  if (deleteConfirmTouched.value || deleteConfirmError.value) {
+    deleteConfirmError.value = validateDeleteConfirm()
+  }
+}
+
+const dishValidators = computed(() => ({
+  name: () => (!String(form.value.name || '').trim() ? 'Enter a dish name (e.g. Dry-Aged Ribeye).' : ''),
+  category_id: () => (!form.value.category_id ? 'Select a menu category.' : ''),
+  price: () => {
+    if (form.value.price === '' || form.value.price === null) return 'Enter a price in PHP.'
+    if (Number.isNaN(Number(form.value.price)) || Number(form.value.price) < 0) return 'Enter a valid price of 0 or more.'
+    return ''
+  },
+  ...(editingItemId.value ? {} : {
+    current_stock: () => {
+      if (form.value.current_stock === '' || form.value.current_stock === null) return 'Enter the opening stock quantity.'
+      if (!Number.isInteger(Number(form.value.current_stock)) || Number(form.value.current_stock) < 0) {
+        return 'Enter a whole number of 0 or more.'
+      }
+      return ''
+    },
+  }),
+  description: () => (!String(form.value.description || '').trim() ? 'Enter a short description for guests.' : ''),
+}))
+
 const categoryOptions = computed(() => {
   return categories.value.map(c => ({ value: c.id, label: c.name }))
 })
@@ -85,12 +137,6 @@ const categoryOptions = computed(() => {
 const scrollModalError = async () => {
   await nextTick()
   scrollToFirstError(dishModalRef.value)
-}
-
-const clearFieldError = (field) => {
-  if (fieldErrors.value[field]) {
-    delete fieldErrors.value[field]
-  }
 }
 
 onMounted(async () => {
@@ -220,14 +266,12 @@ const openAddModal = () => {
     previewUrl: null,
   }
   modalError.value = ''
-  fieldErrors.value = {}
+  resetValidation()
   isDishModalOpen.value = true
 }
 
-const handleCategorySelect = (val) => {
-  clearFieldError('category_id')
-  if (!editingItemId.value) {
-  }
+const handleCategorySelect = () => {
+  onFieldInput('category_id', dishValidators.value.category_id)
 }
 
 const openEditModal = (item) => {
@@ -248,7 +292,7 @@ const openEditModal = (item) => {
     previewUrl: brokenImages.value[item.id] === item.image_url ? null : (item.image_url || null),
   }
   modalError.value = ''
-  fieldErrors.value = {}
+  resetValidation()
   isDishModalOpen.value = true
 }
 
@@ -266,6 +310,8 @@ const openDeleteConfirmModal = () => {
     name: deletingItemTarget.value?.name || form.value.name,
   }
   deleteConfirmName.value = ''
+  deleteConfirmTouched.value = false
+  deleteConfirmError.value = ''
   deleteModalError.value = ''
   isDeleteModalOpen.value = true
 }
@@ -274,6 +320,8 @@ const closeDeleteModal = () => {
   if (isDeleting.value) return
   isDeleteModalOpen.value = false
   deleteConfirmName.value = ''
+  deleteConfirmTouched.value = false
+  deleteConfirmError.value = ''
   deleteModalError.value = ''
 }
 
@@ -296,7 +344,7 @@ const handleFilePick = async (event) => {
     form.value.previewUrl = URL.createObjectURL(file)
   } catch (err) {
     event.target.value = ''
-    fieldErrors.value.image = err.message
+    setFieldError('image', err.message)
   } finally {
     isPreparingImage.value = false
   }
@@ -304,18 +352,7 @@ const handleFilePick = async (event) => {
 
 const handleSaveDish = async () => {
   modalError.value = ''
-  fieldErrors.value = {}
-
-  if (!String(form.value.name || '').trim()) fieldErrors.value.name = 'Item name is required.'
-  if (!form.value.category_id) fieldErrors.value.category_id = 'Category is required.'
-  if (form.value.price === '' || form.value.price === null || Number(form.value.price) < 0) {
-    fieldErrors.value.price = 'Enter a valid price.'
-  }
-  if (!String(form.value.description || '').trim()) fieldErrors.value.description = 'Description is required.'
-  if (!editingItemId.value && (form.value.current_stock === '' || form.value.current_stock === null || !Number.isInteger(Number(form.value.current_stock)) || Number(form.value.current_stock) < 0)) {
-    fieldErrors.value.current_stock = 'Enter valid stock quantity.'
-  }
-  if (Object.keys(fieldErrors.value).length > 0) {
+  if (!validateAll(dishValidators.value)) {
     await scrollModalError()
     return
   }
@@ -358,18 +395,12 @@ const handleSaveDish = async () => {
     cleanupTempPreview()
     isDishModalOpen.value = false
   } catch (err) {
-    const errors = err?.response?.data?.errors
-    if (errors) {
-      for (const [key, messages] of Object.entries(errors)) {
-        if (messages?.[0]) fieldErrors.value[key] = messages[0]
-      }
-      if (Object.keys(fieldErrors.value).length === 0) {
-        const firstKey = Object.keys(errors)[0]
-        modalError.value = errors[firstKey]?.[0] || 'Validation failed.'
-      }
-    } else {
-      modalError.value = err?.response?.data?.message || 'Unable to save menu item.'
-    }
+    const { formError } = applyServerErrors(
+      err,
+      'Unable to save menu item right now. Please try again.',
+      ['name', 'category_id', 'price', 'current_stock', 'description', 'image'],
+    )
+    if (formError) modalError.value = formError
     await scrollModalError()
   } finally {
     isSaving.value = false
@@ -377,8 +408,15 @@ const handleSaveDish = async () => {
 }
 
 const handleDeleteDish = async () => {
-  if (!deletingItemTarget.value || !deleteNameMatches.value) return
+  if (!deletingItemTarget.value) return
   deleteModalError.value = ''
+  deleteConfirmTouched.value = true
+  deleteConfirmError.value = validateDeleteConfirm()
+  if (deleteConfirmError.value) {
+    await nextTick()
+    scrollToFirstError(deleteModalRef.value)
+    return
+  }
   isDeleting.value = true
 
   try {
@@ -431,7 +469,7 @@ const markBroken = (item) => {
             <button
               v-if="role === 'admin'"
               @click="openAddModal"
-              class="px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200 active:scale-[0.98] inline-flex items-center gap-2 transition-all shadow-sm"
+              class="lux-btn px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200 inline-flex items-center gap-2 shadow-sm"
             >
               <Plus class="w-3.5 h-3.5" />
               <span>Add Item</span>
@@ -439,7 +477,7 @@ const markBroken = (item) => {
           </div>
         </div>
 
-        <nav :class="{ 'skeleton-layout': isLoading }" class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
+        <nav class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
           <button
             @click="selectedCategoryFilter = 'all'"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -449,9 +487,12 @@ const markBroken = (item) => {
           >
             All
           </button>
+          <template v-if="isLoading">
+            <SkeletonBlock v-for="n in 4" :key="`cat-nav-skel-${n}`" class="h-3.5 w-20 mb-3.5" />
+          </template>
           <button
-            v-for="cat in isLoading ? menuGroups : categories"
-            :inert="isLoading"
+            v-else
+            v-for="cat in categories"
             :key="cat.id"
             @click="selectedCategoryFilter = cat.id"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -459,37 +500,65 @@ const markBroken = (item) => {
               ? 'border-white text-white font-semibold'
               : 'border-transparent text-white/60 hover:text-white'"
           >
-            <span data-skeleton-text>{{ cat.name }}</span>
+            {{ cat.name }}
           </button>
         </nav>
       </div>
 
-      <div role="alert" v-if="loadError || availabilityError" class="p-4 rounded-sm bg-rose-950/60 border border-rose-400/40 text-rose-100 text-xs">
-        {{ availabilityError || loadError }}
-      </div>
-      <div v-if="bannerMessage" class="p-4 rounded-sm bg-emerald-950/60 border border-emerald-400/40 text-emerald-100 text-xs flex items-center justify-between">
-        <span>{{ bannerMessage }}</span>
-        <button @click="bannerMessage = ''" class="text-emerald-200 hover:text-white"><X class="w-4 h-4" /></button>
-      </div>
+      <Transition name="alert-slide">
+        <div role="alert" v-if="loadError || availabilityError" class="p-4 rounded-sm bg-rose-950/60 border border-rose-400/40 text-rose-100 text-xs">
+          {{ availabilityError || loadError }}
+        </div>
+      </Transition>
+      <Transition name="alert-slide">
+        <div v-if="bannerMessage" class="p-4 rounded-sm bg-emerald-950/60 border border-emerald-400/40 text-emerald-100 text-xs flex items-center justify-between">
+          <span>{{ bannerMessage }}</span>
+          <button @click="bannerMessage = ''" class="text-emerald-200 hover:text-white transition-colors"><X class="w-4 h-4" /></button>
+        </div>
+      </Transition>
 
-      <p v-if="isLoading" role="status" class="sr-only">Loading menu</p>
+      <!-- Structural Menu Section Skeletons -->
+      <div v-if="isLoading" role="status" aria-label="Loading menu" class="space-y-10">
+        <div v-for="sec in 2" :key="`menu-sec-skel-${sec}`" class="space-y-5">
+          <div class="flex items-end gap-3.5 pb-3 border-b border-white/15">
+            <SkeletonBlock class="h-6 w-44" />
+            <SkeletonBlock class="h-3.5 w-16" />
+          </div>
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div v-for="n in 2" :key="`menu-card-skel-${sec}-${n}`" class="p-4 sm:p-5 rounded-sm bg-white/[0.03] border border-white/10 flex items-center justify-between gap-4">
+              <div class="flex items-center gap-4 sm:gap-5 flex-1 min-w-0">
+                <SkeletonBlock class="w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0" />
+                <div class="space-y-2.5 flex-1 min-w-0">
+                  <SkeletonBlock class="h-5 w-44" />
+                  <SkeletonBlock class="h-3.5 w-28" />
+                  <div class="flex items-center gap-2 pt-0.5">
+                    <SkeletonBlock class="h-5 w-20" />
+                    <SkeletonBlock class="h-5 w-14" />
+                  </div>
+                </div>
+              </div>
+              <SkeletonBlock class="h-8 w-16 flex-shrink-0" />
+            </div>
+          </div>
+        </div>
+      </div>
 
       <!-- Empty State -->
-      <div v-if="!isLoading && menuSections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
+      <div v-else-if="menuSections.length === 0" class="py-20 px-6 rounded-sm flex flex-col items-center justify-center gap-3.5 text-center bg-white/[0.03] border border-white/15">
         <UtensilsCrossed class="w-7 h-7 text-white/45" />
         <span class="font-sans uppercase tracking-[0.22em] text-[10px] text-white/70">No dishes found in this category</span>
       </div>
 
       <!-- Editorial Menu Grid (Grouped by Category in All) -->
-      <div v-else :class="{ 'skeleton-layout': isLoading }" :inert="isLoading" class="space-y-12">
-        <section v-for="section in isLoading ? menuGroups : menuSections" :key="section.id" class="space-y-5">
+      <div v-else class="space-y-12">
+        <section v-for="section in menuSections" :key="section.id" class="space-y-5">
           <div v-if="section.name" class="flex items-end justify-between gap-5 pb-3 border-b border-white/20">
             <div class="flex items-baseline gap-3.5 min-w-0">
               <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.12em] text-white uppercase leading-none">
-                <span data-skeleton-text>{{ section.name }}</span>
+                {{ section.name }}
               </h2>
               <span class="text-[11px] font-mono text-white/65">
-                <span data-skeleton-text>{{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}</span>
+                {{ section.totalCount }} {{ section.totalCount === 1 ? 'item' : 'items' }}
               </span>
             </div>
 
@@ -497,7 +566,7 @@ const markBroken = (item) => {
               v-if="section.totalCount > CATEGORY_PREVIEW_LIMIT"
               type="button"
               @click="openCategoryTab(section.id)"
-              class="px-3.5 py-1.5 rounded-sm border border-white/25 bg-white/[0.04] font-sans text-[10px] uppercase tracking-[0.2em] text-white hover:bg-white hover:text-obsidian-950 inline-flex items-center gap-1.5 flex-shrink-0 transition-colors"
+              class="lux-btn px-3.5 py-1.5 rounded-sm border border-white/25 bg-white/[0.04] font-sans text-[10px] uppercase tracking-[0.2em] text-white hover:bg-white hover:text-obsidian-950 inline-flex items-center gap-1.5 flex-shrink-0"
             >
               <span>View All (+{{ section.totalCount - CATEGORY_PREVIEW_LIMIT }}) →</span>
             </button>
@@ -507,7 +576,7 @@ const markBroken = (item) => {
             <div
               v-for="item in section.items"
               :key="item.id"
-              class="p-4 sm:p-5 rounded-sm bg-white/[0.04] border border-white/15 flex items-center justify-between gap-4 hover:border-white/35 hover:bg-white/[0.07] transition-colors"
+              class="lux-card-hover p-4 sm:p-5 rounded-sm bg-white/[0.04] border border-white/15 flex items-center justify-between gap-4 hover:bg-white/[0.07]"
             >
               <div class="flex items-center gap-4 sm:gap-5 min-w-0">
                 <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-sm bg-obsidian-900 border border-white/20 overflow-hidden flex-shrink-0 flex items-center justify-center">
@@ -520,21 +589,21 @@ const markBroken = (item) => {
                     @error="markBroken(item)"
                     class="w-full h-full object-cover"
                   />
-                  <UtensilsCrossed v-else :class="{ 'cutlery-loading': isLoading }" class="w-6 h-6 text-white/35" />
+                  <UtensilsCrossed v-else class="w-6 h-6 text-white/35" />
                 </div>
 
                 <div class="min-w-0 space-y-2">
                   <div class="font-alegreya text-[18px] sm:text-[19px] text-white truncate leading-snug">
-                    <span data-skeleton-text>{{ item.name }}</span>
+                    {{ item.name }}
                   </div>
                   <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono">
-                    <span class="text-white font-semibold text-sm sm:text-[15px]"><span data-skeleton-text>₱{{ Number(item.price).toLocaleString() }}</span></span>
+                    <span class="text-white font-semibold text-sm sm:text-[15px] tabular-nums">₱{{ Number(item.price).toLocaleString() }}</span>
                     <span class="text-white/45 text-xs">·</span>
-                    <span class="text-white/75 text-xs"><span data-skeleton-text>{{ item.category }}</span></span>
+                    <span class="text-white/75 text-xs">{{ item.category }}</span>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 font-sans pt-0.5">
-                    <span data-skeleton-box
-                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] leading-none font-medium tracking-[0.04em] border"
+                    <span
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-[10px] leading-none font-medium uppercase tracking-[0.12em] border"
                       :class="item.is_available && item.in_stock !== false
                         ? 'bg-emerald-500/20 border-emerald-400/50 text-emerald-200'
                         : !item.is_available
@@ -551,21 +620,21 @@ const markBroken = (item) => {
                       ></span>
                       <span>{{ !item.is_available ? 'Hidden' : item.in_stock === false ? 'Out of Stock' : 'Available' }}</span>
                     </span>
-                    <span data-skeleton-box
+                    <span
                       v-if="item.stock_remaining !== null && item.stock_remaining !== undefined"
-                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] leading-none tabular-nums border font-sans bg-white/[0.08] border-white/25 text-white"
+                      class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none text-[10px] leading-none tabular-nums border font-mono bg-white/[0.06] border-white/25 text-white"
                     >
-                      <span class="uppercase tracking-[0.08em] text-white/75 leading-none">Qty</span>
+                      <span class="uppercase tracking-[0.1em] text-white/70 leading-none">Qty</span>
                       <span class="font-semibold leading-none">{{ item.stock_remaining }}</span>
                     </span>
                   </div>
                 </div>
               </div>
 
-              <button data-skeleton-box
+              <button
                 :disabled="role !== 'admin' && (item.is_archived || updatingDish !== null)"
                 @click="role === 'admin' ? openEditModal(item) : toggleDish(item)"
-                class="px-3.5 py-2 rounded-sm border border-white/25 bg-white/[0.04] text-white font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-white hover:text-obsidian-950 hover:border-white disabled:opacity-40 inline-flex items-center gap-1.5 flex-shrink-0 transition-colors"
+                class="lux-btn px-3.5 py-2 rounded-sm border border-white/25 bg-white/[0.04] text-white font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-white hover:text-obsidian-950 hover:border-white disabled:opacity-40 inline-flex items-center gap-1.5 flex-shrink-0"
                 :aria-busy="updatingDish === item.id"
               >
                 <Loader2 v-if="updatingDish === item.id" class="w-3 h-3 animate-spin" />
@@ -613,12 +682,13 @@ const markBroken = (item) => {
     </main>
 
     <!-- Add / Edit Dish Modal -->
-    <div
-      v-if="isDishModalOpen" role="dialog" aria-modal="true" aria-label="Menu item"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-sm"
-      @click.self="closeModal"
-    >
-      <div ref="dishModalRef" class="w-full max-w-xl rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+    <Transition name="lux-modal">
+      <div
+        v-if="isDishModalOpen" role="dialog" aria-modal="true" aria-label="Menu item"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-sm"
+        @click.self="closeModal"
+      >
+        <div ref="dishModalRef" class="lux-modal-panel w-full max-w-xl rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent flex-shrink-0"></div>
 
         <div class="px-6 sm:px-7 py-4 border-b border-white/15 flex items-center justify-between gap-4 flex-shrink-0">
@@ -630,20 +700,20 @@ const markBroken = (item) => {
           </button>
         </div>
 
-        <form @submit.prevent="handleSaveDish" novalidate class="p-6 sm:p-7 space-y-4 text-sm overflow-y-auto">
+        <form @submit.prevent="handleSaveDish" novalidate class="p-6 sm:p-7 space-y-2 text-sm overflow-y-auto">
           <!-- Photo Preview + Upload Trigger -->
-          <div class="p-3.5 rounded-sm bg-white/[0.03] border border-white/15 flex items-center gap-4" :data-error="Boolean(fieldErrors.image)">
+          <div class="p-3.5 rounded-none bg-white/[0.03] border border-white/15 flex items-center gap-4 mb-2" :data-error="Boolean(fieldErrors.image)">
             <div
-              class="w-20 h-20 sm:w-24 sm:h-24 rounded-sm bg-obsidian-950 border overflow-hidden flex-shrink-0 flex items-center justify-center"
+              class="w-20 h-20 sm:w-24 sm:h-24 rounded-none bg-obsidian-950 border overflow-hidden flex-shrink-0 flex items-center justify-center"
               :class="fieldErrors.image ? 'border-rose-500' : 'border-white/20'"
             >
               <DishPhoto :key="form.previewUrl" icon-class="w-6 h-6 text-white/30" v-if="form.previewUrl" :src="form.previewUrl" alt="Preview" class="w-full h-full object-cover" />
               <UtensilsCrossed v-else class="w-6 h-6 text-white/30" />
             </div>
-            <div class="space-y-1.5 flex-1">
+            <div class="space-y-1 flex-1">
               <label
                 :aria-busy="isPreparingImage"
-                class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-sm border font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors"
+                class="cursor-pointer inline-flex items-center gap-1.5 px-3.5 py-2 rounded-none border font-sans text-[10px] font-semibold uppercase tracking-[0.18em] transition-colors"
                 :class="[
                   fieldErrors.image ? 'border-rose-500 text-rose-200 hover:bg-rose-500/15' : 'border-white/30 bg-white/[0.05] text-white hover:bg-white hover:text-obsidian-950 hover:border-white',
                   isPreparingImage ? 'opacity-60 pointer-events-none' : ''
@@ -654,97 +724,114 @@ const markBroken = (item) => {
                 <span>{{ isPreparingImage ? 'Preparing photo...' : (form.previewUrl ? 'Change Photo' : 'Upload Photo') }}</span>
                 <input ref="fileInputRef" type="file" accept="image/*,.avif,.webp,.jpg,.jpeg,.png" :disabled="isPreparingImage" class="hidden" @change="handleFilePick" />
               </label>
-              <p v-if="fieldErrors.image" class="text-[11px] text-rose-400">{{ fieldErrors.image }}</p>
-              <p v-else class="text-[11px] text-white/65 leading-relaxed">JPG, PNG, WebP, or AVIF (automatically optimized before upload).</p>
+              <FormFieldMessage id="menu-item-image-msg" :error="fieldErrors.image" helper="JPG, PNG, WebP, or AVIF (automatically optimized before upload)." />
             </div>
           </div>
 
           <!-- Name -->
           <div :data-error="Boolean(fieldErrors.name)">
-            <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Item Name</label>
+            <label for="menu-item-name" class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Item Name</label>
             <input
+              id="menu-item-name"
               v-model="form.name"
               type="text"
-              @input="clearFieldError('name')"
+              :aria-invalid="Boolean(fieldErrors.name)"
+              :aria-describedby="fieldErrors.name ? 'menu-item-name-msg' : undefined"
+              @blur="onFieldBlur('name', dishValidators.name)"
+              @input="onFieldInput('name', dishValidators.name)"
               placeholder="e.g. 45-Day Dry-Aged Tomahawk (1.2kg)"
-              class="w-full rounded-sm bg-obsidian-950/90 border px-3.5 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none transition-colors"
+              class="w-full rounded-none bg-obsidian-950/90 border px-3.5 py-2.5 text-base sm:text-sm text-white placeholder:text-white/35 focus:outline-none transition-colors"
               :class="fieldErrors.name ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
             />
-            <p v-if="fieldErrors.name" class="mt-1 text-[11px] text-rose-400">{{ fieldErrors.name }}</p>
+            <FormFieldMessage id="menu-item-name-msg" :error="fieldErrors.name" />
           </div>
 
           <!-- Category & Price -->
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1">
             <div :data-error="Boolean(fieldErrors.category_id)">
-              <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Category</label>
+              <label for="menu-item-category" class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Category</label>
               <LuxSelect
+                id="menu-item-category"
                 v-model="form.category_id"
                 :options="categoryOptions"
                 :error="Boolean(fieldErrors.category_id)"
-                trigger-class="rounded-sm !px-3.5 !py-2.5 text-sm"
+                :aria-describedby="fieldErrors.category_id ? 'menu-item-category-msg' : undefined"
+                trigger-class="rounded-none !px-3.5 !py-2.5 text-base sm:text-sm"
+                @blur="onFieldBlur('category_id', dishValidators.category_id)"
                 @change="handleCategorySelect"
               />
-              <p v-if="fieldErrors.category_id" class="mt-1 text-[11px] text-rose-400">{{ fieldErrors.category_id }}</p>
+              <FormFieldMessage id="menu-item-category-msg" :error="fieldErrors.category_id" />
             </div>
             <div :data-error="Boolean(fieldErrors.price)">
-              <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Price (PHP)</label>
+              <label for="menu-item-price" class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Price (PHP)</label>
               <input
+                id="menu-item-price"
                 v-model="form.price"
                 type="number"
                 step="0.01"
                 min="0"
-                @input="clearFieldError('price')"
-                class="w-full rounded-sm bg-obsidian-950/90 border px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none transition-colors"
+                :aria-invalid="Boolean(fieldErrors.price)"
+                :aria-describedby="fieldErrors.price ? 'menu-item-price-msg' : undefined"
+                @blur="onFieldBlur('price', dishValidators.price)"
+                @input="onFieldInput('price', dishValidators.price)"
+                class="w-full rounded-none bg-obsidian-950/90 border px-3.5 py-2.5 text-base sm:text-sm text-white font-mono focus:outline-none transition-colors"
                 :class="fieldErrors.price ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
               />
-              <p v-if="fieldErrors.price" class="mt-1 text-[11px] text-rose-400">{{ fieldErrors.price }}</p>
+              <FormFieldMessage id="menu-item-price-msg" :error="fieldErrors.price" />
             </div>
           </div>
 
           <!-- Linked Inventory Setup (Auto-synced on add & edit) -->
-          <div v-if="!editingItemId" class="space-y-2">
-            <div :data-error="Boolean(fieldErrors.current_stock)">
-              <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Opening Quantity</label>
-              <input
-                v-model="form.current_stock"
-                type="number"
-                step="1"
-                min="0"
-                @input="clearFieldError('current_stock')"
-                class="w-full rounded-sm bg-obsidian-950/90 border px-3.5 py-2.5 text-sm text-white font-mono focus:outline-none transition-colors"
-                :class="fieldErrors.current_stock ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
-              />
-            </div>
-            <p v-if="fieldErrors.current_stock" class="text-[11px] text-rose-400">
-              {{ fieldErrors.current_stock }}
-            </p>
+          <div v-if="!editingItemId" :data-error="Boolean(fieldErrors.current_stock)">
+            <label for="menu-item-stock" class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Opening Quantity</label>
+            <input
+              id="menu-item-stock"
+              v-model="form.current_stock"
+              type="number"
+              step="1"
+              min="0"
+              :aria-invalid="Boolean(fieldErrors.current_stock)"
+              :aria-describedby="fieldErrors.current_stock ? 'menu-item-stock-msg' : undefined"
+              @blur="onFieldBlur('current_stock', dishValidators.current_stock)"
+              @input="onFieldInput('current_stock', dishValidators.current_stock)"
+              class="w-full rounded-none bg-obsidian-950/90 border px-3.5 py-2.5 text-base sm:text-sm text-white font-mono focus:outline-none transition-colors"
+              :class="fieldErrors.current_stock ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
+            />
+            <FormFieldMessage id="menu-item-stock-msg" :error="fieldErrors.current_stock" />
           </div>
 
           <!-- Description -->
           <div :data-error="Boolean(fieldErrors.description)">
-            <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Description</label>
+            <label for="menu-item-description" class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">Description</label>
             <textarea
+              id="menu-item-description"
               v-model="form.description"
               rows="3"
-              @input="clearFieldError('description')"
-              class="w-full rounded-sm bg-obsidian-950/90 border px-3.5 py-2.5 text-sm leading-relaxed text-white placeholder:text-white/35 focus:outline-none transition-colors"
+              :aria-invalid="Boolean(fieldErrors.description)"
+              :aria-describedby="fieldErrors.description ? 'menu-item-description-msg' : undefined"
+              @blur="onFieldBlur('description', dishValidators.description)"
+              @input="onFieldInput('description', dishValidators.description)"
+              class="w-full rounded-none bg-obsidian-950/90 border px-3.5 py-2.5 text-base sm:text-sm leading-relaxed text-white placeholder:text-white/35 focus:outline-none transition-colors"
               :class="fieldErrors.description ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
             ></textarea>
-            <p v-if="fieldErrors.description" class="mt-1 text-[11px] text-rose-400">{{ fieldErrors.description }}</p>
+            <FormFieldMessage id="menu-item-description-msg" :error="fieldErrors.description" />
           </div>
 
           <!-- Availability -->
-          <div class="pt-0.5">
+          <div class="pt-0.5 pb-1">
             <LuxCheckbox
               v-model="form.is_available"
               label="Available on public menu"
-              class="[&>span:first-child]:rounded-sm [&>span:last-child]:text-[13px] [&>span:last-child]:text-white/90"
+              class="[&>span:first-child]:rounded-none [&>span:last-child]:text-[13px] [&>span:last-child]:text-white/90"
             />
           </div>
 
-          <p v-if="modalError" role="alert" :data-error="true" class="p-3.5 rounded-sm bg-rose-950/60 border border-rose-400/45 text-rose-100 text-xs">
-            {{ modalError }}
-          </p>
+          <Transition name="alert-slide">
+            <div v-if="modalError" role="alert" :data-error="true" class="p-3.5 rounded-none bg-rose-950/60 border border-rose-400/45 text-rose-100 text-xs flex items-start gap-2">
+              <AlertCircle class="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{{ modalError }}</span>
+            </div>
+          </Transition>
 
           <!-- Modal Footer Actions -->
           <div class="pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3">
@@ -753,7 +840,7 @@ const markBroken = (item) => {
                 @click="openDeleteConfirmModal"
                 type="button"
                 :disabled="isSaving || isDeleting"
-                class="px-3.5 py-2 rounded-sm border border-rose-400/45 bg-rose-500/10 text-rose-200 font-sans text-[10px] uppercase tracking-[0.18em] hover:bg-rose-500/20 hover:border-rose-400 inline-flex items-center gap-1.5 transition-colors"
+                class="lux-btn px-3.5 py-2 rounded-sm border border-rose-400/45 bg-rose-500/10 text-rose-200 font-sans text-[10px] uppercase tracking-[0.18em] hover:bg-rose-500/20 hover:border-rose-400 inline-flex items-center gap-1.5"
               >
                 <Trash2 class="w-3.5 h-3.5" />
                 <span>Archive</span>
@@ -762,13 +849,13 @@ const markBroken = (item) => {
             <div v-else></div>
 
             <div class="flex items-center gap-2.5">
-              <button aria-label="Close" @click="closeModal" type="button" :disabled="isSaving || isDeleting" class="px-4 py-2 rounded-sm font-sans text-[10px] uppercase tracking-[0.18em] text-white/70 hover:text-white transition-colors">
+              <button aria-label="Close" @click="closeModal" type="button" :disabled="isSaving || isDeleting" class="lux-btn px-4 py-2 rounded-sm font-sans text-[10px] uppercase tracking-[0.18em] text-white/70 hover:text-white">
                 Cancel
               </button>
               <button
                 type="submit"
                 :disabled="isSaving || isDeleting || isPreparingImage"
-                class="px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-200 active:scale-[0.98] inline-flex items-center gap-1.5 disabled:opacity-50 transition-all"
+                class="lux-btn px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-200 inline-flex items-center gap-1.5 disabled:opacity-50"
                 :aria-busy="isSaving"
               >
                 <Loader2 v-if="isSaving" class="w-3.5 h-3.5 animate-spin" />
@@ -778,15 +865,17 @@ const markBroken = (item) => {
           </div>
         </form>
       </div>
-    </div>
+      </div>
+    </Transition>
 
     <!-- Type-to-Confirm Dish Deletion Pop-Up -->
-    <div
-      v-if="isDeleteModalOpen && deletingItemTarget" role="dialog" aria-modal="true" aria-label="Archive menu item"
-      class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-obsidian-950/90"
-      @click.self="closeDeleteModal"
-    >
-      <div class="w-full max-w-md bg-obsidian-900 border border-rose-500/45 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+    <Transition name="lux-modal">
+      <div
+        v-if="isDeleteModalOpen && deletingItemTarget" role="dialog" aria-modal="true" aria-label="Archive menu item"
+        class="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-obsidian-950/90 backdrop-blur-sm"
+        @click.self="closeDeleteModal"
+      >
+        <div ref="deleteModalRef" class="lux-modal-panel w-full max-w-md bg-obsidian-900 border border-rose-500/45 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
         <div class="h-px w-full bg-gradient-to-r from-transparent via-rose-500/75 to-transparent flex-shrink-0"></div>
 
         <div class="px-6 py-4 border-b border-ivory/10 flex items-center justify-between flex-shrink-0">
@@ -799,44 +888,55 @@ const markBroken = (item) => {
           </button>
         </div>
 
-        <form @submit.prevent="handleDeleteDish" class="p-6 space-y-4 text-xs overflow-y-auto">
+        <form @submit.prevent="handleDeleteDish" novalidate class="p-6 space-y-3 text-xs overflow-y-auto">
           <p class="text-ivory/65 leading-relaxed">
             To archive <span class="text-ivory font-semibold">{{ deletingItemTarget.name }}</span> while retaining its inventory and history, type <span class="font-mono text-rose-300 font-semibold">confirm</span> below:
           </p>
 
-          <div>
+          <div :data-error="Boolean(deleteConfirmError)">
+            <label for="archive-confirm-input" class="block text-[10px] font-sans uppercase tracking-[0.2em] text-ivory/65 mb-1.5">
+              Confirmation Word
+            </label>
             <input
+              id="archive-confirm-input"
               v-model="deleteConfirmName"
               type="text"
               autocomplete="off"
-              @input="deleteModalError = ''"
+              :aria-invalid="Boolean(deleteConfirmError)"
+              :aria-describedby="deleteConfirmError ? 'archive-confirm-msg' : undefined"
+              @blur="handleDeleteConfirmBlur"
+              @input="handleDeleteConfirmInput"
               placeholder="confirm"
               class="w-full bg-obsidian-950 border px-3 py-2 text-base sm:text-xs font-mono text-ivory placeholder:text-ivory/35 focus:outline-none transition-colors"
-              :class="deleteConfirmName && !deleteNameMatches
-                ? 'border-rose-500/60 focus:border-rose-400'
+              :class="deleteConfirmError
+                ? 'border-rose-500 focus:border-rose-400'
                 : deleteNameMatches
                   ? 'border-emerald-500/70 focus:border-emerald-400'
                   : 'border-ivory/20 focus:border-ivory/70'"
             />
+            <FormFieldMessage id="archive-confirm-msg" :error="deleteConfirmError" />
           </div>
 
-          <p v-if="deleteModalError" role="alert" class="p-3 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs">
-            {{ deleteModalError }}
-          </p>
+          <Transition name="alert-slide">
+            <div v-if="deleteModalError" role="alert" class="p-3 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs flex items-start gap-2">
+              <AlertCircle class="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{{ deleteModalError }}</span>
+            </div>
+          </Transition>
 
           <div class="pt-3 border-t border-ivory/10 flex items-center justify-end gap-2.5">
             <button aria-label="Close"
               type="button"
               @click="closeDeleteModal"
               :disabled="isDeleting"
-              class="px-4 py-2 font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory disabled:opacity-50 transition-colors"
+              class="lux-btn px-4 py-2 font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory disabled:opacity-50"
             >
               Cancel
             </button>
             <button
               type="submit"
-              :disabled="!deleteNameMatches || isDeleting"
-              class="px-4 py-2.5 bg-rose-600 text-ivory font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-rose-500 inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+              :disabled="isDeleting"
+              class="lux-btn px-4 py-2.5 bg-rose-600 text-ivory font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-rose-500 inline-flex items-center gap-1.5 disabled:opacity-35 disabled:cursor-not-allowed"
               :aria-busy="isDeleting"
             >
               <Loader2 v-if="isDeleting" class="w-3.5 h-3.5 animate-spin" />
@@ -845,6 +945,7 @@ const markBroken = (item) => {
           </div>
         </form>
       </div>
-    </div>
+      </div>
+    </Transition>
   </div>
 </template>
