@@ -55,7 +55,7 @@ const emit = defineEmits(['open-reserve'])
                 href="mailto:concierge@rodericksteakhouse.ph"
                 class="text-sm sm:text-[15px] text-ivory/90 hover:text-brass-300 transition-colors leading-snug pt-0.5 break-all"
               >
-                concierge@rodericksteakhouse.ph
+                orfella@rodericksteakhouse.ph
               </a>
             </div>
 
@@ -63,8 +63,8 @@ const emit = defineEmits(['open-reserve'])
             <div class="flex items-start gap-3.5">
               <PhoneIcon size="24" class="text-white flex-shrink-0 mt-0.5" />
               <div class="text-sm sm:text-[15px] text-ivory/85 space-y-1 leading-snug">
-                <p><strong class="font-semibold text-white">Reservations</strong> +63 (2) 8888-7832</p>
-                <p><strong class="font-semibold text-white">Concierge</strong> +63 917 800 RODERICK</p>
+                <p><strong class="font-semibold text-white">Reservations</strong> +63 991 126 2709</p>
+                <p><strong class="font-semibold text-white">Concierge</strong> +63 976 487 0913</p>
               </div>
             </div>
 

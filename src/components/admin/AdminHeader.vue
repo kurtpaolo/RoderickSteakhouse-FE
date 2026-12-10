@@ -43,6 +43,8 @@ const handleSignOut = async () => {
 }
 
 const handleClickOutside = (event) => {
+  // Ignore clicks whose original target (such as a swapped v-if SVG icon) was detached from the DOM.
+  if (!event.target?.isConnected) return
   if (headerRef.value && !headerRef.value.contains(event.target)) {
     isMobileMenuOpen.value = false
   }
@@ -131,28 +133,39 @@ onUnmounted(() => {
         <!-- Mobile & Tablet 3-Line Menu Trigger -->
         <button
           type="button"
-          @click="isMobileMenuOpen = !isMobileMenuOpen"
+          @click.stop="isMobileMenuOpen = !isMobileMenuOpen"
           :aria-expanded="isMobileMenuOpen"
           aria-controls="mobile-admin-nav"
           aria-label="Toggle operations menu"
-          class="lg:hidden lux-btn h-9 w-9 bg-obsidian-900 border flex items-center justify-center"
+          class="lg:hidden lux-btn relative h-9 w-9 bg-obsidian-900 border flex items-center justify-center"
           :class="isMobileMenuOpen
             ? 'border-brass-300/70 text-ivory'
             : 'border-ivory/20 text-ivory/80 hover:border-ivory/55 hover:text-ivory'"
         >
-          <X v-if="isMobileMenuOpen" class="w-4 h-4" />
-          <Menu v-else class="w-4 h-4" />
+          <Menu
+            aria-hidden="true"
+            class="w-4 h-4 pointer-events-none transition-all duration-200"
+            :class="isMobileMenuOpen ? 'opacity-0 scale-75 rotate-90 absolute' : 'opacity-100 scale-100 rotate-0'"
+          />
+          <X
+            aria-hidden="true"
+            class="w-4 h-4 pointer-events-none transition-all duration-200"
+            :class="isMobileMenuOpen ? 'opacity-100 scale-100 rotate-0' : 'opacity-0 scale-75 -rotate-90 absolute'"
+          />
         </button>
       </div>
     </div>
 
     <!-- Mobile & Tablet Top-to-Bottom Animated Admin Drawer -->
-    <Transition name="lux-drawer">
+    <div
+      class="lg:hidden absolute top-full inset-x-0 z-50 mobile-drawer"
+      :class="{ 'is-open': isMobileMenuOpen }"
+      :aria-hidden="!isMobileMenuOpen"
+    >
       <nav
-        v-if="isMobileMenuOpen"
         id="mobile-admin-nav"
         aria-label="Operations navigation"
-        class="lg:hidden absolute top-full inset-x-0 z-50 bg-obsidian-950 border-b border-ivory/15 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden"
+        class="min-h-0 overflow-hidden bg-obsidian-950 border-b border-ivory/15 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
       >
         <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/60 to-transparent"></div>
 
@@ -196,6 +209,6 @@ onUnmounted(() => {
           </div>
         </div>
       </nav>
-    </Transition>
+    </div>
   </header>
 </template>
