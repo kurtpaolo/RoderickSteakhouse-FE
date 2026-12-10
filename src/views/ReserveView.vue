@@ -410,7 +410,7 @@ const guestCountOptions = computed(() => {
 })
 
 const requiredDeposit = computed(() => {
-  return selectedArea.value?.required_table_deposit ?? 1000
+  return selectedArea.value?.required_table_deposit ?? 1500
 })
 
 const filteredMenuDishes = computed(() => {
@@ -1165,7 +1165,7 @@ const resetBooking = () => {
                       <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.2em]" :class="foodReviewNotice.tone === 'warning' ? 'text-brass-200' : 'text-rose-200'">
                         {{ foodReviewNotice.title }}
                       </p>
-                      <ul class="space-y-1 list-disc pl-4 font-mono text-[11px]" :class="foodReviewNotice.tone === 'warning' ? 'text-ivory/90' : 'text-rose-100'">
+                      <ul class="space-y-1 list-disc pl-4 font-mono text-[11px] break-words" :class="foodReviewNotice.tone === 'warning' ? 'text-ivory/90' : 'text-rose-100'">
                         <li v-for="(line, idx) in foodReviewNotice.items" :key="`notice-${idx}`">{{ line }}</li>
                       </ul>
                       <p class="font-alegreya text-sm leading-snug" :class="foodReviewNotice.tone === 'warning' ? 'text-ivory/75' : 'text-rose-200/85'">
@@ -1401,7 +1401,7 @@ const resetBooking = () => {
                 Guest &amp; Payment Details
               </h2>
               <p class="font-alegreya text-[15px] text-white/75 mt-1.5 leading-relaxed">
-                The ₱1,000 table charge is separate from any optional food pre-order. Payment confirms your table immediately and issues your digital receipt.
+                The ₱{{ Number(requiredDeposit).toLocaleString() }} table charge is separate from any optional food pre-order. Payment confirms your table immediately and issues your digital receipt.
               </p>
             </div>
 
@@ -1559,7 +1559,7 @@ const resetBooking = () => {
                 <div class="pt-3 border-t border-white/15 space-y-2.5">
                   <div class="flex justify-between">
                     <span class="text-white/70">Table Charge</span>
-                    <span class="font-mono text-white tabular-nums">{{ selectedArea ? `₱${Number(requiredDeposit).toLocaleString()}` : '₱1,000' }}</span>
+                    <span class="font-mono text-white tabular-nums">{{ selectedArea ? `₱${Number(requiredDeposit).toLocaleString()}` : '₱1,500' }}</span>
                   </div>
                   <TransitionGroup name="list-row" tag="div" class="space-y-2.5">
                     <div

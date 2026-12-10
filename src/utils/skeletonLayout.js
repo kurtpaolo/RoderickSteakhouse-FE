@@ -26,7 +26,7 @@ export const bookingRows = rows(5, {
   payments: [{ payment_method: 'card', payment_reference_no: 'CARD-00000000', status: 'verified' }],
 })
 
-export const zoneRows = rows(4, { name: 'Main Dining Hall', required_table_deposit: 1000, active_tables_count: 2, max_capacity: 6 })
+export const zoneRows = rows(4, { name: 'Main Dining Hall', required_table_deposit: 1500, active_tables_count: 2, max_capacity: 6 })
 export const tableGroups = [{
   id: 'area-placeholder', name: 'Main Dining Hall',
   tables: rows(6, { table_number: 'T-00', min_capacity: 2, max_capacity: 6 }),
