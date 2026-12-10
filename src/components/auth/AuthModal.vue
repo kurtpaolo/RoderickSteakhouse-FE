@@ -15,7 +15,7 @@ const props = defineProps({
 
 const emit = defineEmits(['close', 'login-success'])
 
-const { login, register } = useAuth()
+const { authToken, isAuthenticated, login, register, fetchMe, syncSessionFromStorage } = useAuth()
 const { fieldErrors, onFieldBlur, onFieldInput, validateAll, applyServerErrors, resetValidation } = useFormValidation()
 
 const activeTab = ref('login')
@@ -114,8 +114,28 @@ const sanitizeNameInput = (fieldKey, event) => {
   onFieldInput(fieldKey, registerValidators[fieldKey])
 }
 
+watch(isAuthenticated, (signedIn) => {
+  if (signedIn && props.isOpen && !isSubmitting.value) {
+    emit('close')
+  }
+})
+
+// Block submitting a second login/register if another tab already signed in
+const closeIfAlreadyAuthenticated = async () => {
+  syncSessionFromStorage()
+  if (authToken.value && !isAuthenticated.value) {
+    await fetchMe(true)
+  }
+  if (isAuthenticated.value) {
+    emit('close')
+    return true
+  }
+  return false
+}
+
 const handleLogin = async () => {
   errorMessage.value = ''
+  if (await closeIfAlreadyAuthenticated()) return
   if (!validateAll(loginValidators)) {
     await scrollError()
     return
@@ -127,6 +147,13 @@ const handleLogin = async () => {
     emit('login-success')
     emit('close')
   } catch (err) {
+    if (err?.response?.status === 409 && err?.response?.data?.code === 'ACTIVE_SESSION_CONFLICT') {
+      await fetchMe(true)
+      if (isAuthenticated.value) {
+        emit('close')
+        return
+      }
+    }
     const { formError } = applyServerErrors(err, 'Invalid email or password. Check your credentials and try again.', ['email', 'password'])
     if (formError) errorMessage.value = formError
     await scrollError()
@@ -137,6 +164,7 @@ const handleLogin = async () => {
 
 const handleRegister = async () => {
   errorMessage.value = ''
+  if (await closeIfAlreadyAuthenticated()) return
   if (!validateAll(registerValidators)) {
     await scrollError()
     return
@@ -155,6 +183,13 @@ const handleRegister = async () => {
     emit('login-success')
     emit('close')
   } catch (err) {
+    if (err?.response?.status === 409 && err?.response?.data?.code === 'ACTIVE_SESSION_CONFLICT') {
+      await fetchMe(true)
+      if (isAuthenticated.value) {
+        emit('close')
+        return
+      }
+    }
     const { formError } = applyServerErrors(
       err,
       'Unable to create your account right now. Please try again.',

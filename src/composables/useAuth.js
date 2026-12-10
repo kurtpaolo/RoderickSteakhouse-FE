@@ -11,34 +11,103 @@ function readStoredUser() {
   }
 }
 
-const currentSession = ref(readStoredUser())
+function readStoredToken() {
+  try {
+    return localStorage.getItem('auth_token') || null
+  } catch {
+    return null
+  }
+}
+
+const authToken = ref(readStoredToken())
+const currentSession = ref(authToken.value ? readStoredUser() : null)
 const isSigningOut = ref(false)
 let logoutPromise = null
 let mePromise = null
 let lastFetchedAt = 0
 
+// Keep this tab's reactive session in sync whenever another tab signs in, switches accounts, or signs out
+function syncSessionFromStorage() {
+  const prevToken = authToken.value
+  const prevUserId = currentSession.value?.user?.id ?? null
+  const prevRole = currentSession.value?.user?.role ?? 'guest'
+
+  const nextToken = readStoredToken()
+  const nextSession = nextToken ? readStoredUser() : null
+  const nextUserId = nextSession?.user?.id ?? null
+  const nextRole = nextSession?.user?.role ?? 'guest'
+  const changed = prevToken !== nextToken || prevUserId !== nextUserId || prevRole !== nextRole
+
+  authToken.value = nextToken
+  currentSession.value = nextSession
+
+  if (!nextToken) {
+    lastFetchedAt = 0
+    mePromise = null
+  } else if (prevToken !== nextToken) {
+    lastFetchedAt = nextSession ? Date.now() : 0
+    mePromise = null
+  }
+
+  if (changed && typeof window !== 'undefined') {
+    if (!nextToken || prevUserId !== nextUserId || prevRole !== nextRole) {
+      window.dispatchEvent(new Event('roderick-session-cleared'))
+    }
+    window.dispatchEvent(new CustomEvent('roderick-session-changed', {
+      detail: {
+        authenticated: Boolean(nextToken && nextSession),
+        hasToken: Boolean(nextToken),
+        userId: nextUserId,
+        role: nextRole,
+      },
+    }))
+  }
+
+  return { token: nextToken, session: nextSession, changed }
+}
+
 function saveSession(data) {
+  const nextToken = data?.token || readStoredToken()
+  authToken.value = nextToken
   currentSession.value = data
   lastFetchedAt = Date.now()
-  localStorage.setItem('roderick_user', JSON.stringify(data))
-  if (data?.token) {
-    localStorage.setItem('auth_token', data.token)
+  if (nextToken) {
+    localStorage.setItem('auth_token', nextToken)
   }
+  localStorage.setItem('roderick_user', JSON.stringify(data))
 }
 
 function clearSession() {
+  authToken.value = null
   currentSession.value = null
   lastFetchedAt = 0
-  localStorage.removeItem('roderick_user')
+  mePromise = null
   localStorage.removeItem('auth_token')
+  localStorage.removeItem('roderick_user')
   localStorage.removeItem('roderick_admin_cache_v2')
-  if (typeof window !== 'undefined') window.dispatchEvent(new Event('roderick-session-cleared'))
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event('roderick-session-cleared'))
+    window.dispatchEvent(new CustomEvent('roderick-session-changed', {
+      detail: { authenticated: false, hasToken: false, userId: null, role: 'guest' },
+    }))
+  }
 }
 
-if (typeof window !== 'undefined') window.addEventListener('roderick-auth-expired', clearSession)
+if (typeof window !== 'undefined') {
+  window.addEventListener('roderick-auth-expired', clearSession)
+  window.addEventListener('storage', (event) => {
+    if (event.key === null || event.key === 'auth_token' || event.key === 'roderick_user') {
+      syncSessionFromStorage()
+    }
+  })
+  window.addEventListener('focus', syncSessionFromStorage)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') syncSessionFromStorage()
+  })
+}
 
 export function useAuth() {
-  const isAuthenticated = computed(() => !!currentSession.value && !!localStorage.getItem('auth_token'))
+  const isAuthenticated = computed(() => Boolean(currentSession.value && authToken.value))
   const user = computed(() => currentSession.value?.user || null)
   const profile = computed(() => currentSession.value?.profile || null)
   const role = computed(() => currentSession.value?.user?.role || 'guest')
@@ -52,8 +121,9 @@ export function useAuth() {
   })
 
   // Sign in against Supabase users table via Laravel API
-  const login = async (email, password) => {
-    const response = await api.post('/auth/login', { email, password })
+  const login = async (email, password, options = {}) => {
+    const body = options?.portal ? { email, password, portal: options.portal } : { email, password }
+    const response = await api.post('/auth/login', body)
     const payload = response.data.data
     saveSession(payload)
     return payload
@@ -69,8 +139,12 @@ export function useAuth() {
 
   // Refresh the active user profile from the server once (deduped across mounts & guards)
   const fetchMe = async (force = false) => {
-    const token = localStorage.getItem('auth_token')
-    if (!token) return null
+    const token = readStoredToken()
+    if (!token) {
+      if (currentSession.value || authToken.value) clearSession()
+      return null
+    }
+    authToken.value = token
 
     if (!force && currentSession.value && Date.now() - lastFetchedAt < 10000) {
       return currentSession.value
@@ -79,7 +153,7 @@ export function useAuth() {
 
     mePromise = api.get('/auth/me')
       .then((response) => {
-        if (localStorage.getItem('auth_token') !== token) return currentSession.value
+        if (readStoredToken() !== token) return currentSession.value
         const updated = {
           ...currentSession.value,
           ...response.data.data,
@@ -90,7 +164,7 @@ export function useAuth() {
         return updated
       })
       .catch((err) => {
-        if (localStorage.getItem('auth_token') !== token) return currentSession.value
+        if (readStoredToken() !== token) return currentSession.value
         if (err?.response?.status !== 401 && err?.response?.status !== 403) return currentSession.value
         clearSession()
         return null
@@ -115,7 +189,7 @@ export function useAuth() {
 
   const performLogout = async () => {
     try {
-      if (localStorage.getItem('auth_token')) {
+      if (readStoredToken()) {
         await api.post('/auth/logout')
       }
     } catch {
@@ -127,6 +201,7 @@ export function useAuth() {
   }
 
   return {
+    authToken,
     currentSession,
     user,
     profile,
@@ -138,6 +213,7 @@ export function useAuth() {
     register,
     fetchMe,
     logout,
+    syncSessionFromStorage,
     isSigningOut,
   }
 }

@@ -1,21 +1,19 @@
 <script setup>
-import { ref, onMounted, nextTick } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, watch, onMounted, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { Lock, Mail, ArrowRight, ShieldAlert, Loader2 } from 'lucide-vue-next'
 import { useAuth } from '../../composables/useAuth'
 import { scrollToFirstError } from '../../utils/formScroll'
 import { useFormValidation, isValidEmail } from '../../composables/useFormValidation'
 import FormFieldMessage from '../../components/ui/FormFieldMessage.vue'
 
-const route = useRoute()
 const router = useRouter()
-const { isAuthenticated, isStaffOrAdmin, login, logout } = useAuth()
+const { authToken, isAuthenticated, isStaffOrAdmin, role, login, fetchMe, syncSessionFromStorage } = useAuth()
 const { fieldErrors, onFieldBlur, onFieldInput, validateAll, applyServerErrors } = useFormValidation()
 
 const email = ref('')
 const password = ref('')
 const errorMessage = ref('')
-const infoMessage = ref('')
 const isSubmitting = ref(false)
 const loginCardRef = ref(null)
 
@@ -34,18 +32,41 @@ const validators = {
   password: () => (!password.value ? 'Enter your password.' : ''),
 }
 
+// Redirect away immediately if this browser already has an active session (customer -> home, staff/admin -> console)
+const redirectIfAuthenticated = () => {
+  if (!isAuthenticated.value) return false
+  if (!isStaffOrAdmin.value) {
+    router.replace('/')
+    return true
+  }
+  router.replace(role.value === 'staff' ? '/admin/inventory' : '/admin/bookings')
+  return true
+}
+
 onMounted(async () => {
-  if (route.query.notice === 'customer_logged_out') {
-    infoMessage.value = 'Active customer session was signed out. Sign in with staff credentials.'
-  } else if (isAuthenticated.value && !isStaffOrAdmin.value) {
-    await logout()
-    infoMessage.value = 'Active customer session was signed out for security.'
+  syncSessionFromStorage()
+  if (authToken.value && !isAuthenticated.value) {
+    await fetchMe(true)
+  }
+  redirectIfAuthenticated()
+})
+
+watch([isAuthenticated, isStaffOrAdmin, role], () => {
+  if (!isSubmitting.value) {
+    redirectIfAuthenticated()
   }
 })
 
 const handleAdminLogin = async () => {
   errorMessage.value = ''
-  infoMessage.value = ''
+
+  // Re-check browser storage right before submitting in case another tab signed in
+  syncSessionFromStorage()
+  if (authToken.value && !isAuthenticated.value) {
+    await fetchMe(true)
+  }
+  if (redirectIfAuthenticated()) return
+
   if (!validateAll(validators)) {
     await scrollError()
     return
@@ -53,21 +74,20 @@ const handleAdminLogin = async () => {
 
   isSubmitting.value = true
   try {
-    const payload = await login(email.value.trim(), password.value)
+    const payload = await login(email.value.trim(), password.value, { portal: 'admin' })
     const userRole = payload?.user?.role
-
-    if (userRole !== 'admin' && userRole !== 'staff') {
-      await logout()
-      errorMessage.value = 'Access denied. Staff or Administrator account required.'
-      await scrollError()
-      return
-    }
 
     router.replace(userRole === 'staff' ? '/admin/inventory' : '/admin/bookings')
   } catch (err) {
-    const fallback = err?.response?.status === 401
-      ? 'Invalid email or password. Check your credentials and try again.'
-      : 'Unable to reach the sign-in service. Please try again.'
+    if (err?.response?.status === 409 && err?.response?.data?.code === 'ACTIVE_SESSION_CONFLICT') {
+      await fetchMe(true)
+      if (redirectIfAuthenticated()) return
+    }
+    const fallback = err?.response?.status === 403
+      ? 'Access denied. Staff or Administrator account required.'
+      : err?.response?.status === 401
+        ? 'Invalid email or password. Check your credentials and try again.'
+        : 'Unable to reach the sign-in service. Please try again.'
     const { formError } = applyServerErrors(err, fallback, ['email', 'password'])
     if (formError) errorMessage.value = formError
     await scrollError()
@@ -105,12 +125,6 @@ const handleAdminLogin = async () => {
             Authorized Staff &amp; Management
           </p>
         </div>
-
-        <Transition name="alert-slide">
-          <div v-if="infoMessage" class="p-3 bg-amber-950/50 border border-amber-500/35 text-amber-200 text-xs">
-            {{ infoMessage }}
-          </div>
-        </Transition>
 
         <!-- Sign In Form -->
         <form @submit.prevent="handleAdminLogin" novalidate class="space-y-1.5">

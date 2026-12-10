@@ -14,7 +14,7 @@ import { usePublicData } from './composables/usePublicData'
 
 const route = useRoute()
 const router = useRouter()
-const { isAuthenticated, fetchMe, isSigningOut, user } = useAuth()
+const { authToken, isAuthenticated, isStaffOrAdmin, role, fetchMe, isSigningOut, user } = useAuth()
 const { loadBootstrap } = usePublicData()
 
 const isAdminArea = computed(() => Boolean(route.meta.isAdminArea))
@@ -64,12 +64,56 @@ const handleSignedOut = () => {
   pendingReserveTarget.value = null
   router.replace('/').then(() => window.scrollTo({ top: 0, behavior: 'instant' }))
 }
+
+// Keep every open tab aligned with the single active browser session and role
+const enforceSessionRoute = () => {
+  if (isSigningOut.value) return
+
+  if (isAuthenticated.value && isAuthOpen.value) {
+    isAuthOpen.value = false
+    pendingReserveTarget.value = null
+  }
+
+  if (!isAuthenticated.value) {
+    isSettingsOpen.value = false
+    closeReceipt()
+    if (route.meta.requiresAdmin) {
+      router.replace('/admin/login')
+    }
+    return
+  }
+
+  if (!isStaffOrAdmin.value && route.meta.isAdminArea) {
+    router.replace('/')
+    return
+  }
+
+  if (isStaffOrAdmin.value && (route.path === '/admin/login' || route.name === 'my-bookings')) {
+    router.replace(role.value === 'staff' ? '/admin/inventory' : '/admin/bookings')
+  }
+}
+
+const handleSessionChanged = async () => {
+  if (authToken.value && !isAuthenticated.value) {
+    await fetchMe(true)
+  }
+  enforceSessionRoute()
+}
+
+watch([isAuthenticated, isStaffOrAdmin, role, () => route.path], enforceSessionRoute)
+
 const refreshPublicData = () => { if (!isAdminArea.value && document.visibilityState === 'visible') loadBootstrap(true).catch(() => {}) }
-onUnmounted(() => { clearInterval(publicRefreshTimer); window.removeEventListener('focus', refreshPublicData); window.removeEventListener('roderick-signed-out', handleSignedOut) })
+onUnmounted(() => {
+  clearInterval(publicRefreshTimer)
+  window.removeEventListener('focus', refreshPublicData)
+  window.removeEventListener('roderick-signed-out', handleSignedOut)
+  window.removeEventListener('roderick-session-changed', handleSessionChanged)
+})
 onMounted(() => {
   publicRefreshTimer = setInterval(refreshPublicData, 60000)
   window.addEventListener('focus', refreshPublicData)
   window.addEventListener('roderick-signed-out', handleSignedOut)
+  window.addEventListener('roderick-session-changed', handleSessionChanged)
   if (!isAdminArea.value) {
     loadBootstrap().catch(() => {})
     fetchMe()
@@ -163,7 +207,7 @@ const handleOpenMyBookings = () => {
 
     <Transition name="lux-modal">
       <div v-if="isSigningOut" class="fixed inset-0 z-[100] grid place-items-center p-4 bg-obsidian-950/85 backdrop-blur-sm">
-        <LoadingPlaceholder label="Signing Out" detail="Closing your session safely..." />
+        <LoadingPlaceholder label="Signing out..." />
       </div>
     </Transition>
     <BackToTopButton />

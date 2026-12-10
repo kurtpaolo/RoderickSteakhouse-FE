@@ -21,7 +21,12 @@ api.interceptors.request.use((config) => {
 })
 
 api.interceptors.response.use(response => response, error => {
-  if (error?.response?.status === 401 && !String(error.config?.url || '').startsWith('/auth/login')) {
+  const requestUrl = String(error.config?.url || '')
+  if (
+    error?.response?.status === 401
+    && !requestUrl.startsWith('/auth/login')
+    && !requestUrl.startsWith('/auth/register')
+  ) {
     window.dispatchEvent(new Event('roderick-auth-expired'))
   }
   return Promise.reject(error)

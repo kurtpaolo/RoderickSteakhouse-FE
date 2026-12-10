@@ -360,12 +360,6 @@ label[aria-busy="true"] {
     100% { transform: translateX(100%); }
   }
 
-  /* Indeterminate brass hairline track for LoadingPlaceholder */
-  @keyframes action-progress {
-    0% { transform: translateX(-95%); }
-    100% { transform: translateX(285%); }
-  }
-
   /* Upgraded palette sweep for backwards-compatible .skeleton-layout (MenuView) */
   .skeleton-layout :is([data-skeleton-text], [data-skeleton-box]) {
     background-image: linear-gradient(
