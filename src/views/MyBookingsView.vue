@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { CalendarX, Receipt, UtensilsCrossed, AlertCircle, User, Loader2 } from 'lucide-vue-next'
 import api from '../composables/useApi'
 import { useAuth } from '../composables/useAuth'
+import { resolveSeatingPhase as computeSeatingPhase } from '../utils/seatingPhase'
 import SkeletonBlock from '../components/ui/SkeletonBlock.vue'
 
 const loadingReceipt = inject('loadingReceipt')
@@ -114,7 +115,17 @@ const loadMyBookings = async (silent = false) => {
   }
 }
 
+const clockMs = ref(Date.now())
+let phaseClockTimer = null
+const syncPhaseClock = () => {
+  clockMs.value = Date.now()
+}
+const handlePhaseVisibility = () => {
+  if (document.visibilityState === 'visible') syncPhaseClock()
+}
+
 const handleWindowFocus = () => {
+  syncPhaseClock()
   if (isAuthenticated.value) {
     loadMyBookings(true)
   }
@@ -123,11 +134,19 @@ const handleWindowFocus = () => {
 onMounted(() => {
   loadSeenState()
   loadMyBookings(false)
+  syncPhaseClock()
+  phaseClockTimer = window.setInterval(syncPhaseClock, 15000)
   window.addEventListener('focus', handleWindowFocus)
+  document.addEventListener('visibilitychange', handlePhaseVisibility)
 })
 
 onUnmounted(() => {
+  if (phaseClockTimer) {
+    window.clearInterval(phaseClockTimer)
+    phaseClockTimer = null
+  }
   window.removeEventListener('focus', handleWindowFocus)
+  document.removeEventListener('visibilitychange', handlePhaseVisibility)
 })
 
 watch(seenStorageKey, () => {
@@ -163,17 +182,7 @@ const goToPage = (page) => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
-const resolveSeatingPhase = (booking) => {
-  if (!booking) return 'upcoming'
-  if (booking.status === 'cancelled') return 'voided'
-  if (booking.seating_phase) return booking.seating_phase
-  const startMs = new Date(booking.reservation_date + 'T' + booking.time_slot + '+08:00').getTime()
-  const endMs = startMs + Number(booking.duration_minutes || 120) * 60 * 1000
-  const nowMs = Date.now()
-  if (nowMs >= endMs) return 'completed'
-  if (nowMs >= startMs) return 'in_progress'
-  return 'upcoming'
-}
+const resolveSeatingPhase = (booking) => computeSeatingPhase(booking, clockMs.value)
 
 const phaseLabel = (booking) => ({
   upcoming: 'Confirmed',

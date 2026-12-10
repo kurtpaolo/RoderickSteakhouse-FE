@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount } from 'vue'
 import api from '../../composables/useApi'
+import { resolveSeatingPhase } from '../../utils/seatingPhase'
 import { X } from 'lucide-vue-next'
 import SkeletonBlock from './SkeletonBlock.vue'
 
@@ -50,7 +51,7 @@ const issuedDateDisplay = computed(() => {
 })
 
 const isVoided = computed(() => receipt.value?.status === 'cancelled')
-const isCompleted = computed(() => receipt.value?.seating_phase === 'completed')
+const isCompleted = computed(() => resolveSeatingPhase(receipt.value) === 'completed')
 
 const handlePrint = () => {
   window.print()
