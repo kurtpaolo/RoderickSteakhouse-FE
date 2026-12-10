@@ -72,6 +72,7 @@ watch(currentStep, async (step, prevStep) => {
 // Step 2 state: kiosk-style item configurator -> optional pre-order receipt
 const selectedItems = ref([])
 const draftItem = ref(null)
+const foodReviewNotice = ref(null)
 const showAllSummaryItems = ref(false)
 const SUMMARY_PREVIEW_LIMIT = 4
 const activeCategoryFilter = ref(null)
@@ -97,7 +98,8 @@ const isDishSoldOut = (dish) => {
 
 const getDishStockLimit = (dishOrId) => {
   const dish = typeof dishOrId === 'object' && dishOrId !== null ? dishOrId : getDishById(dishOrId)
-  if (!dish || dish.stock_remaining === null || dish.stock_remaining === undefined) return 10
+  if (!dish || dish.is_available === false) return 0
+  if (dish.stock_remaining === null || dish.stock_remaining === undefined) return 10
   return Math.max(0, Math.min(10, Number(dish.stock_remaining)))
 }
 
@@ -464,6 +466,95 @@ const goToStep2 = async () => {
   window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
+const syncPreorderCartWithCatalog = () => {
+  const seenPriceIds = new Set()
+  const seenIssueIds = new Set()
+  const priceChanges = []
+  const availabilityIssues = []
+  let firstAffectedCategoryId = null
+
+  for (const item of selectedItems.value) {
+    const latest = getDishById(item.menu_item_id)
+
+    if (!latest || latest.is_available === false) {
+      if (!seenIssueIds.has(item.menu_item_id)) {
+        seenIssueIds.add(item.menu_item_id)
+        availabilityIssues.push(`${item.name} is no longer available — remove it from your order to continue.`)
+      }
+      continue
+    }
+
+    if (latest.name && item.name !== latest.name) {
+      item.name = latest.name
+    }
+
+    const oldPrice = Number(item.price)
+    const newPrice = Number(latest.price)
+    if (oldPrice !== newPrice) {
+      item.price = newPrice
+      if (firstAffectedCategoryId === null) firstAffectedCategoryId = latest.category_id
+      if (!seenPriceIds.has(item.menu_item_id)) {
+        seenPriceIds.add(item.menu_item_id)
+        priceChanges.push(`${latest.name}: ₱${oldPrice.toLocaleString()} → ₱${newPrice.toLocaleString()}`)
+      }
+    }
+
+    const stockLimited = latest.stock_remaining !== null && latest.stock_remaining !== undefined
+    if (stockLimited && !seenIssueIds.has(item.menu_item_id)) {
+      const remaining = Math.max(0, Number(latest.stock_remaining))
+      const orderedQty = getDishOrderQuantity(item.menu_item_id)
+      if (remaining <= 0) {
+        seenIssueIds.add(item.menu_item_id)
+        if (firstAffectedCategoryId === null) firstAffectedCategoryId = latest.category_id
+        availabilityIssues.push(`${latest.name} is now sold out — remove it from your order to continue.`)
+      } else if (orderedQty > remaining) {
+        seenIssueIds.add(item.menu_item_id)
+        if (firstAffectedCategoryId === null) firstAffectedCategoryId = latest.category_id
+        availabilityIssues.push(`${latest.name} only has ${remaining} left (you selected ${orderedQty}) — reduce the quantity to continue.`)
+      }
+    }
+  }
+
+  return {
+    priceChanges,
+    availabilityIssues,
+    firstAffectedCategoryId,
+    hasIssues: availabilityIssues.length > 0,
+    hasPriceChanges: priceChanges.length > 0,
+  }
+}
+
+const buildFoodReviewNotice = (syncResult, fallbackMessage = '') => {
+  if (syncResult.hasIssues) {
+    return {
+      tone: 'error',
+      title: 'Your food pre-order needs an update',
+      items: [
+        ...syncResult.availabilityIssues,
+        ...syncResult.priceChanges.map(change => `Price updated — ${change}`),
+      ],
+      hint: 'Adjust or remove the affected item(s) in your Booking Summary, then click Continue to proceed to payment.',
+    }
+  }
+  if (syncResult.hasPriceChanges) {
+    return {
+      tone: 'warning',
+      title: 'Menu prices changed while you were booking',
+      items: syncResult.priceChanges,
+      hint: 'Your Booking Summary now shows the latest prices. Review your food order, then click Continue when ready to pay.',
+    }
+  }
+  if (fallbackMessage) {
+    return {
+      tone: 'error',
+      title: 'Please review your food pre-order',
+      items: [fallbackMessage],
+      hint: 'Check your selected dishes and updated total, then click Continue when ready.',
+    }
+  }
+  return null
+}
+
 const goToStep3 = async () => {
   if (checkingCheckout.value) return
   if (selectedDate.value < restaurantMinimum() || selectedDate.value > maxDateStr.value) {
@@ -473,7 +564,7 @@ const goToStep3 = async () => {
     return
   }
   if (!isAuthenticated.value) { emit('open-auth'); return }
-  fieldErrors.value = {}; draftItem.value = null; checkingCheckout.value = true
+  fieldErrors.value = {}; foodReviewNotice.value = null; draftItem.value = null; checkingCheckout.value = true
   try {
     const [availability] = await Promise.all([
       api.get('/reservations/availability', { params: {
@@ -488,20 +579,14 @@ const goToStep3 = async () => {
       fieldErrors.value.time_slot = 'Choose an available seating time to continue.'
       return
     }
-    let priceUpdated = false
-    for (const item of selectedItems.value) {
-      const current = getDishById(item.menu_item_id)
-      const stockLimited = current?.stock_remaining !== null && current?.stock_remaining !== undefined
-      if (!current || !current.is_available || (stockLimited && Number(current.stock_remaining) < getDishOrderQuantity(item.menu_item_id))) {
-        throw new Error('A selected dish is no longer available. Update your preorder before paying.')
+    const syncResult = syncPreorderCartWithCatalog()
+    if (syncResult.hasIssues || syncResult.hasPriceChanges) {
+      if (syncResult.firstAffectedCategoryId !== null) {
+        activeCategoryFilter.value = syncResult.firstAffectedCategoryId
       }
-      if (Number(item.price) !== Number(current.price)) {
-        item.price = Number(current.price)
-        priceUpdated = true
-      }
-    }
-    if (priceUpdated) {
-      fieldErrors.value.submit = 'One or more menu prices were updated to current menu rates. Please review the refreshed total before paying.'
+      foodReviewNotice.value = buildFoodReviewNotice(syncResult)
+      await scrollFormError()
+      return
     }
     currentStep.value = 3
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -523,6 +608,7 @@ const goToStep3 = async () => {
 const editCheckout = () => {
   showDemoConfirmModal.value = false
   fieldErrors.value = {}
+  foodReviewNotice.value = null
   currentStep.value = 2
 }
 
@@ -595,17 +681,45 @@ const submitDemoPayment = async (outcome) => {
     const serverMessage = err?.response?.data?.message || ''
     const errors = err?.response?.data?.errors
 
-    // If menu pricing or stock changed while on Step 3, refresh live catalog and re-sync cart prices immediately so retry succeeds.
+    // If the last matching table was taken (or the chosen seating closed/passed) during checkout,
+    // return the guest to Step 1 with refreshed slots instead of trapping them on Step 3.
+    if (
+      serverCode === 'RSH01' ||
+      (serverCode === 'RSH05' && /seating|closed|time slot|passed/i.test(serverMessage))
+    ) {
+      selectedSlot.value = ''
+      currentStep.value = 1
+      fieldErrors.value.time_slot = serverMessage || 'That time slot is no longer available. Please choose another seating time.'
+      await Promise.all([
+        checkSlots(),
+        loadBootstrap(true).catch(() => {}),
+      ])
+      await scrollFormError()
+      return
+    }
+
+    // If menu pricing, stock, or dish availability changed while on Step 3, refresh the live catalog,
+    // update cart prices, and redirect to Step 2 with a reminder naming the exact affected dish(es).
     if (['RSH02', 'RSH03', 'RSH07'].includes(serverCode)) {
+      let syncResult = { priceChanges: [], availabilityIssues: [], firstAffectedCategoryId: null, hasIssues: false, hasPriceChanges: false }
       try {
         await loadBootstrap(true)
-        for (const item of selectedItems.value) {
-          const latest = getDishById(item.menu_item_id)
-          if (latest) item.price = Number(latest.price)
-        }
+        syncResult = syncPreorderCartWithCatalog()
       } catch {
         // Keep server error visible even if background refresh fails
       }
+      if (syncResult.firstAffectedCategoryId !== null) {
+        activeCategoryFilter.value = syncResult.firstAffectedCategoryId
+      }
+      foodReviewNotice.value = buildFoodReviewNotice(
+        syncResult,
+        serverMessage || 'Your food pre-order changed while checking out. Please review your dishes before paying.'
+      )
+      draftItem.value = null
+      currentStep.value = 2
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      await scrollFormError()
+      return
     }
 
     if (errors) {
@@ -635,6 +749,7 @@ const resetBooking = () => {
   selectedSlot.value = ''
   selectedItems.value = []
   draftItem.value = null
+  foodReviewNotice.value = null
   showAllSummaryItems.value = false
   activeCategoryFilter.value = categories.value[0]?.id ?? null
   specialRequests.value = ''
@@ -959,7 +1074,7 @@ const resetBooking = () => {
           <div v-else-if="currentStep === 2" key="step-2" class="space-y-6">
             <div class="flex items-center justify-between gap-4">
               <button
-                :disabled="checkingCheckout" @click="draftItem = null; currentStep = 1; checkSlots()"
+                :disabled="checkingCheckout" @click="draftItem = null; foodReviewNotice = null; currentStep = 1; checkSlots()"
                 type="button"
                 class="font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory inline-flex items-center gap-1.5 transition-colors"
               >
@@ -968,7 +1083,7 @@ const resetBooking = () => {
               </button>
               <button
                 v-if="selectedItems.length > 0"
-                @click="selectedItems = []"
+                @click="selectedItems = []; foodReviewNotice = null"
                 type="button"
                 class="text-[10px] font-sans uppercase tracking-[0.18em] text-brass-300 hover:text-brass-200 underline flex-shrink-0"
               >
@@ -981,9 +1096,47 @@ const resetBooking = () => {
               <p class="font-alegreya text-sm text-ivory/60 mt-1">Select a dish to customize notes and doneness, then add it to your table order.</p>
             </div>
 
-            <Transition name="alert-slide">
+            <Transition name="alert-slide" mode="out-in">
               <div
-                v-if="fieldErrors.stock"
+                v-if="foodReviewNotice"
+                key="food-review-notice"
+                data-field="stock"
+                data-error="true"
+                role="alert"
+                class="scroll-mt-28 p-4 border text-xs space-y-2"
+                :class="foodReviewNotice.tone === 'warning'
+                  ? 'bg-brass-400/10 border-brass-400/50 text-ivory'
+                  : 'bg-rose-950/60 border-rose-500/50 text-rose-200'"
+              >
+                <div class="flex items-start justify-between gap-3">
+                  <div class="flex items-start gap-2.5 min-w-0">
+                    <AlertTriangle v-if="foodReviewNotice.tone === 'warning'" class="w-4 h-4 text-brass-300 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <AlertCircle v-else class="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+                    <div class="space-y-1.5 min-w-0">
+                      <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.2em]" :class="foodReviewNotice.tone === 'warning' ? 'text-brass-200' : 'text-rose-200'">
+                        {{ foodReviewNotice.title }}
+                      </p>
+                      <ul class="space-y-1 list-disc pl-4 font-mono text-[11px]" :class="foodReviewNotice.tone === 'warning' ? 'text-ivory/90' : 'text-rose-100'">
+                        <li v-for="(line, idx) in foodReviewNotice.items" :key="`notice-${idx}`">{{ line }}</li>
+                      </ul>
+                      <p class="font-alegreya text-sm leading-snug" :class="foodReviewNotice.tone === 'warning' ? 'text-ivory/75' : 'text-rose-200/85'">
+                        {{ foodReviewNotice.hint }}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Dismiss reminder"
+                    @click="foodReviewNotice = null"
+                    class="p-1 text-ivory/50 hover:text-ivory flex-shrink-0 transition-colors"
+                  >
+                    <X class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <div
+                v-else-if="fieldErrors.stock"
+                key="stock-error"
                 data-field="stock"
                 data-error="true"
                 role="alert"
