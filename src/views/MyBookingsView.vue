@@ -214,10 +214,10 @@ const voidReasonText = (booking) => {
 
 <template>
   <div class="min-h-[82vh] bg-obsidian-950 text-ivory">
-    <section class="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 pt-10 sm:pt-12 pb-20 space-y-8">
+    <section class="max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-16 pt-8 sm:pt-12 pb-20 space-y-8">
       <!-- Editorial Header + Minimal Underline Filter Bar -->
-      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/15">
-        <div class="pb-5">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4 sm:gap-6 border-b border-white/15">
+        <div class="pb-3 sm:pb-5">
           <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-white/65">Reservations</p>
           <h1 class="font-bacasime text-3xl sm:text-4xl tracking-[0.06em] text-white leading-none mt-2">
             My Bookings
@@ -229,7 +229,7 @@ const voidReasonText = (booking) => {
 
         <div
           v-if="isAuthenticated"
-          class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]"
+          class="flex items-center gap-6 -mb-px overflow-x-auto no-scrollbar flex-nowrap font-sans text-[11px] uppercase tracking-[0.2em]"
         >
           <button
             v-for="tab in STATUS_TABS"
@@ -358,11 +358,11 @@ const voidReasonText = (booking) => {
             <article
               v-for="b in bookings"
               :key="b.id"
-              class="lux-card-hover bg-white/[0.04] border border-white/15 hover:border-white/30 hover:bg-white/[0.06] rounded-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors"
+              class="lux-card-hover bg-white/[0.04] border border-white/15 hover:border-white/30 hover:bg-white/[0.06] rounded-sm p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6 transition-colors"
             >
-              <div class="flex items-start sm:items-center gap-4 sm:gap-5 min-w-0">
+              <div class="flex items-start sm:items-center gap-3.5 sm:gap-5 min-w-0">
                 <!-- Dining Zone Preview Thumbnail -->
-                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-sm overflow-hidden bg-obsidian-900 border border-white/20 flex-shrink-0">
+                <div class="w-16 h-16 sm:w-24 sm:h-24 rounded-sm overflow-hidden bg-obsidian-900 border border-white/20 flex-shrink-0">
                   <img
                     :src="getAreaPreviewImage(b.dining_area)"
                     :alt="b.dining_area"
@@ -373,7 +373,7 @@ const voidReasonText = (booking) => {
                 </div>
 
                 <div class="space-y-2 min-w-0 flex-1">
-                  <div class="flex flex-wrap items-center gap-2">
+                  <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span
                       class="font-sans text-[11px] font-semibold uppercase tracking-[0.16em]"
                       :class="phaseClass(b)"
@@ -381,10 +381,10 @@ const voidReasonText = (booking) => {
                       {{ phaseLabel(b) }}
                     </span>
                     <span class="text-white/30">·</span>
-                    <span class="font-mono text-xs sm:text-[13px] font-medium tracking-wider text-white/90">
+                    <span class="font-mono text-xs sm:text-[13px] font-medium tracking-wider text-white/90 break-all">
                       {{ b.reservation_code }}
                     </span>
-                    <span v-if="b.payments?.[0]?.payment_reference_no" class="font-mono text-xs text-white/55">
+                    <span v-if="b.payments?.[0]?.payment_reference_no" class="font-mono text-xs text-white/55 break-all">
                       · {{ b.payments[0].payment_reference_no }}
                     </span>
                   </div>
@@ -425,12 +425,12 @@ const voidReasonText = (booking) => {
                 </div>
               </div>
 
-              <div class="flex md:flex-col items-center md:items-end justify-between gap-4 pt-4 md:pt-0 border-t md:border-t-0 border-white/15 flex-shrink-0">
-                <div class="md:text-right">
+              <div class="flex flex-col sm:flex-row md:flex-col items-stretch sm:items-center md:items-end justify-between gap-3.5 sm:gap-4 pt-4 md:pt-0 border-t md:border-t-0 border-white/15 flex-shrink-0">
+                <div class="flex items-baseline justify-between sm:block md:text-right">
                   <div class="text-[10px] font-sans uppercase tracking-[0.2em] text-white/60">
                     {{ b.status === 'cancelled' ? 'Refunded Amount' : 'Total Paid' }}
                   </div>
-                  <div class="font-sans text-2xl font-semibold text-white tabular-nums mt-0.5">
+                  <div class="font-sans text-xl sm:text-2xl font-semibold text-white tabular-nums mt-0.5">
                     ₱{{ Number(b.total_amount || 0).toLocaleString() }}
                   </div>
                 </div>
@@ -440,7 +440,7 @@ const voidReasonText = (booking) => {
                   :disabled="loadingReceipt === b.reservation_code"
                   :aria-busy="loadingReceipt === b.reservation_code"
                   @click="emit('view-receipt', b)"
-                  class="lux-btn min-w-[172px] justify-center px-4 py-2.5 rounded-sm border border-white/25 bg-white/[0.05] text-white font-sans text-[10px] font-semibold uppercase tracking-[0.18em] hover:bg-white hover:text-obsidian-950 hover:border-white inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-55 transition-colors"
+                  class="lux-btn w-full sm:w-auto sm:min-w-[172px] min-h-[42px] justify-center px-4 py-2.5 rounded-sm border border-white/25 bg-white/[0.05] text-white font-sans text-[10px] font-semibold uppercase tracking-[0.18em] hover:bg-white hover:text-obsidian-950 hover:border-white inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-55 transition-colors"
                 >
                   <Loader2 v-if="loadingReceipt === b.reservation_code" class="w-3.5 h-3.5 animate-spin" />
                   <Receipt v-else class="w-3.5 h-3.5" />
@@ -455,7 +455,7 @@ const voidReasonText = (booking) => {
             <span class="font-sans text-xs text-white/65">
               Page {{ currentPage }} of {{ totalPages }}
             </span>
-            <div class="flex items-center gap-1.5">
+            <div class="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 @click="goToPage(currentPage - 1)"

@@ -218,20 +218,33 @@ label[aria-busy="true"] {
   transform: scale(0.98) translateY(2px);
 }
 
-/* Mobile navbar drawer */
+/* Mobile navbar & admin top-to-bottom reveal drawer */
 .lux-drawer-enter-active {
-  transition: opacity 190ms var(--ease-out), transform 190ms var(--ease-out);
+  transition: opacity 220ms var(--ease-out), transform 220ms var(--ease-out), clip-path 240ms var(--ease-out);
 }
 .lux-drawer-leave-active {
-  transition: opacity 130ms var(--ease-out), transform 130ms var(--ease-out);
+  transition: opacity 150ms var(--ease-out), transform 150ms var(--ease-out), clip-path 170ms var(--ease-out);
 }
-.lux-drawer-enter-from {
-  opacity: 0;
-  transform: translateY(-6px);
-}
+.lux-drawer-enter-from,
 .lux-drawer-leave-to {
   opacity: 0;
-  transform: translateY(-4px);
+  transform: translateY(-6px);
+  clip-path: inset(0 0 100% 0);
+}
+.lux-drawer-enter-to,
+.lux-drawer-leave-from {
+  opacity: 1;
+  transform: translateY(0);
+  clip-path: inset(0 0 0% 0);
+}
+
+/* Hide scrollbars on sleek horizontal mobile tab strips */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Reservation 4-step directional slides */
@@ -449,5 +462,6 @@ label[aria-busy="true"] {
   .list-row-enter-from,
   .list-row-leave-to {
     transform: none !important;
+    clip-path: none !important;
   }
 }

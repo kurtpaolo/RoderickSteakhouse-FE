@@ -446,10 +446,10 @@ const markBroken = (item) => {
   <div class="min-h-screen bg-obsidian-950 text-ivory flex flex-col">
     <AdminHeader />
 
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 sm:px-10 lg:px-16 py-8 sm:py-10 space-y-10">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-10 lg:px-16 py-6 sm:py-10 space-y-8 sm:space-y-10">
       <!-- Top Bar -->
       <div class="space-y-5 border-b border-white/15">
-        <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4">
           <div>
             <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-white/70">Culinary Catalog</p>
             <h1 class="font-bacasime text-3xl sm:text-4xl tracking-[0.06em] text-white leading-none mt-2">
@@ -457,8 +457,8 @@ const markBroken = (item) => {
             </h1>
           </div>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <div class="w-48">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3">
+            <div class="w-full sm:w-48">
               <LuxSelect
                 v-model="stockSortOrder"
                 :options="stockSortOptions"
@@ -469,7 +469,7 @@ const markBroken = (item) => {
             <button
               v-if="role === 'admin'"
               @click="openAddModal"
-              class="lux-btn px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200 inline-flex items-center gap-2 shadow-sm"
+              class="lux-btn w-full sm:w-auto justify-center min-h-[40px] px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200 inline-flex items-center gap-2 shadow-sm"
             >
               <Plus class="w-3.5 h-3.5" />
               <span>Add Item</span>
@@ -477,7 +477,7 @@ const markBroken = (item) => {
           </div>
         </div>
 
-        <nav class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
+        <nav class="flex items-center gap-5 sm:gap-6 -mb-px overflow-x-auto no-scrollbar flex-nowrap font-sans text-[11px] uppercase tracking-[0.2em]">
           <button
             @click="selectedCategoryFilter = 'all'"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -576,10 +576,10 @@ const markBroken = (item) => {
             <div
               v-for="item in section.items"
               :key="item.id"
-              class="lux-card-hover p-4 sm:p-5 rounded-sm bg-white/[0.04] border border-white/15 flex items-center justify-between gap-4 hover:bg-white/[0.07]"
+              class="lux-card-hover p-4 sm:p-5 rounded-sm bg-white/[0.04] border border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 hover:bg-white/[0.07]"
             >
-              <div class="flex items-center gap-4 sm:gap-5 min-w-0">
-                <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-sm bg-obsidian-900 border border-white/20 overflow-hidden flex-shrink-0 flex items-center justify-center">
+              <div class="flex items-start sm:items-center gap-3.5 sm:gap-5 min-w-0">
+                <div class="w-20 h-20 sm:w-28 sm:h-28 rounded-sm bg-obsidian-900 border border-white/20 overflow-hidden flex-shrink-0 flex items-center justify-center">
                   <DishPhoto :key="item.image_url" icon-class="w-6 h-6 text-white/35"
                     v-if="item.image_url && brokenImages[item.id] !== item.image_url"
                     :src="item.image_url"
@@ -592,8 +592,8 @@ const markBroken = (item) => {
                   <UtensilsCrossed v-else class="w-6 h-6 text-white/35" />
                 </div>
 
-                <div class="min-w-0 space-y-2">
-                  <div class="font-alegreya text-[18px] sm:text-[19px] text-white truncate leading-snug">
+                <div class="min-w-0 flex-1 space-y-2">
+                  <div class="font-alegreya text-[17px] sm:text-[19px] text-white line-clamp-2 sm:truncate leading-snug">
                     {{ item.name }}
                   </div>
                   <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-mono">
@@ -634,7 +634,7 @@ const markBroken = (item) => {
               <button
                 :disabled="role !== 'admin' && (item.is_archived || updatingDish !== null)"
                 @click="role === 'admin' ? openEditModal(item) : toggleDish(item)"
-                class="lux-btn px-3.5 py-2 rounded-sm border border-white/25 bg-white/[0.04] text-white font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-white hover:text-obsidian-950 hover:border-white disabled:opacity-40 inline-flex items-center gap-1.5 flex-shrink-0"
+                class="lux-btn w-full sm:w-auto justify-center min-h-[40px] sm:min-h-0 px-3.5 py-2 rounded-sm border border-white/25 bg-white/[0.04] text-white font-sans text-[10px] uppercase tracking-[0.2em] hover:bg-white hover:text-obsidian-950 hover:border-white disabled:opacity-40 inline-flex items-center gap-1.5 flex-shrink-0"
                 :aria-busy="updatingDish === item.id"
               >
                 <Loader2 v-if="updatingDish === item.id" class="w-3 h-3 animate-spin" />

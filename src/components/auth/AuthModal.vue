@@ -210,26 +210,26 @@ const handleRegister = async () => {
       role="dialog"
       aria-modal="true"
       aria-label="Sign in or register"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-sm"
+      class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-obsidian-950/85 backdrop-blur-sm"
       @keydown.esc.stop="emit('close')"
       @click.self="emit('close')"
     >
       <div
         ref="modalPanelRef"
-        class="lux-modal-panel relative w-full max-w-[460px] rounded-none bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden max-h-[92vh] overflow-y-auto"
+        class="lux-modal-panel relative w-full max-w-[460px] rounded-none bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden max-h-[92dvh] overflow-y-auto overscroll-contain"
       >
         <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
 
         <button
           type="button"
           @click="emit('close')"
-          class="absolute top-4 right-4 text-white/60 hover:text-white transition-colors p-1.5"
+          class="absolute top-3.5 right-3.5 text-white/60 hover:text-white transition-colors p-2"
           aria-label="Close"
         >
           <X class="w-4 h-4" />
         </button>
 
-        <div class="px-7 sm:px-8 pt-8 pb-7">
+        <div class="px-5 sm:px-8 pt-7 sm:pt-8 pb-6 sm:pb-7">
           <!-- Wordmark & Intro -->
           <div class="text-center mb-6">
             <div class="flex items-baseline justify-center gap-2 select-none">

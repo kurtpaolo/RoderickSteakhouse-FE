@@ -105,7 +105,7 @@ const formatDateTime = (raw) => {
   <div class="min-h-screen bg-obsidian-950 text-ivory flex flex-col">
     <AdminHeader :inert="Boolean(selectedLog)" />
 
-    <main :inert="Boolean(selectedLog)" class="flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-10 lg:px-14 py-7 space-y-6">
+    <main :inert="Boolean(selectedLog)" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-10 lg:px-14 py-6 sm:py-7 space-y-6">
       <!-- Top Header & Table Filter Strip -->
       <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-ivory/10">
         <div>
@@ -115,14 +115,14 @@ const formatDateTime = (raw) => {
           </h1>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <div class="flex flex-wrap items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.2em]">
+        <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar flex-nowrap max-w-full font-sans text-[10px] uppercase tracking-[0.2em]">
             <button
               v-for="tab in TABLE_FILTERS"
               :key="tab.id"
               type="button"
               @click="tableFilter = tab.id"
-              class="px-3.5 py-2 border transition-colors"
+              class="px-3.5 py-2 border transition-colors whitespace-nowrap flex-shrink-0"
               :class="tableFilter === tab.id
                 ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
                 : 'bg-obsidian-900 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/35'"
@@ -153,7 +153,7 @@ const formatDateTime = (raw) => {
 
       <!-- Structural Audit Table / Card Skeletons (replaces centered spinner box) -->
       <div v-if="isLoading" role="status" aria-label="Loading audit entries" class="border border-ivory/15 bg-obsidian-900 overflow-hidden">
-        <div class="hidden sm:grid grid-cols-12 gap-4 bg-obsidian-950 border-b border-ivory/10 px-4 py-3.5 text-ivory/55 font-sans uppercase text-[10px] tracking-[0.22em]">
+        <div class="hidden md:grid grid-cols-12 gap-4 bg-obsidian-950 border-b border-ivory/10 px-4 py-3.5 text-ivory/55 font-sans uppercase text-[10px] tracking-[0.22em]">
           <span class="col-span-2">Timestamp</span>
           <span class="col-span-2">Action</span>
           <span class="col-span-2">Table / Record</span>
@@ -162,16 +162,16 @@ const formatDateTime = (raw) => {
           <span class="col-span-1 text-right">Payload</span>
         </div>
         <div class="divide-y divide-ivory/10">
-          <div v-for="n in 6" :key="`audit-skel-${n}`" class="p-4 grid grid-cols-2 sm:grid-cols-12 gap-3 sm:gap-4 items-center">
-            <div class="sm:col-span-2"><SkeletonBlock class="h-3.5 w-28" /></div>
-            <div class="sm:col-span-2"><SkeletonBlock class="h-5 w-28" /></div>
-            <div class="sm:col-span-2"><SkeletonBlock class="h-3.5 w-24" /></div>
-            <div class="sm:col-span-2 space-y-1.5">
+          <div v-for="n in 6" :key="`audit-skel-${n}`" class="p-4 grid grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 items-center">
+            <div class="md:col-span-2"><SkeletonBlock class="h-3.5 w-28" /></div>
+            <div class="md:col-span-2"><SkeletonBlock class="h-5 w-28" /></div>
+            <div class="md:col-span-2"><SkeletonBlock class="h-3.5 w-24" /></div>
+            <div class="md:col-span-2 space-y-1.5">
               <SkeletonBlock class="h-3.5 w-24" />
               <SkeletonBlock class="h-2.5 w-32" />
             </div>
-            <div class="col-span-2 sm:col-span-3"><SkeletonBlock class="h-3.5" :class="n % 2 === 0 ? 'w-4/5' : 'w-full'" /></div>
-            <div class="col-span-2 sm:col-span-1 flex sm:justify-end"><SkeletonBlock class="h-7 w-16" /></div>
+            <div class="col-span-2 md:col-span-3"><SkeletonBlock class="h-3.5" :class="n % 2 === 0 ? 'w-4/5' : 'w-full'" /></div>
+            <div class="col-span-2 md:col-span-1 flex md:justify-end"><SkeletonBlock class="h-7 w-16" /></div>
           </div>
         </div>
       </div>
@@ -295,13 +295,13 @@ const formatDateTime = (raw) => {
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div class="space-y-1.5">
+            <div class="min-w-0 space-y-1.5">
               <div class="text-[10px] font-sans uppercase tracking-[0.2em] text-ivory/50">Before (old_data)</div>
-              <pre class="p-3 bg-obsidian-950 border border-ivory/10 font-mono text-[11px] text-ivory/75 overflow-x-auto whitespace-pre-wrap">{{ selectedLog.old_data ? JSON.stringify(selectedLog.old_data, null, 2) : 'null (new record)' }}</pre>
+              <pre class="p-3 bg-obsidian-950 border border-ivory/10 font-mono text-[11px] text-ivory/75 overflow-x-auto whitespace-pre-wrap break-all">{{ selectedLog.old_data ? JSON.stringify(selectedLog.old_data, null, 2) : 'null (new record)' }}</pre>
             </div>
-            <div class="space-y-1.5">
+            <div class="min-w-0 space-y-1.5">
               <div class="text-[10px] font-sans uppercase tracking-[0.2em] text-brass-300">After (new_data)</div>
-              <pre class="p-3 bg-obsidian-950 border border-ivory/10 font-mono text-[11px] text-emerald-200/90 overflow-x-auto whitespace-pre-wrap">{{ selectedLog.new_data ? JSON.stringify(selectedLog.new_data, null, 2) : 'null' }}</pre>
+              <pre class="p-3 bg-obsidian-950 border border-ivory/10 font-mono text-[11px] text-emerald-200/90 overflow-x-auto whitespace-pre-wrap break-all">{{ selectedLog.new_data ? JSON.stringify(selectedLog.new_data, null, 2) : 'null' }}</pre>
             </div>
           </div>
         </div>
@@ -312,7 +312,7 @@ const formatDateTime = (raw) => {
 </template>
 
 <style scoped>
-@media (max-width: 700px) {
+@media (max-width: 767px) {
   .audit-list thead {
     position: absolute;
     width: 1px;

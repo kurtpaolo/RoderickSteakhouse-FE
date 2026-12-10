@@ -215,10 +215,10 @@ onMounted(async () => {
   <div class="min-h-screen bg-obsidian-950 text-ivory flex flex-col">
     <AdminHeader />
 
-    <main class="flex-1 max-w-[1440px] w-full mx-auto px-6 sm:px-10 lg:px-16 py-8 sm:py-10 space-y-10">
+    <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-10 lg:px-16 py-6 sm:py-10 space-y-8 sm:space-y-10">
       <!-- Top Bar -->
       <div class="space-y-5 border-b border-white/15">
-        <div class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-end justify-between gap-4">
           <div>
             <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-white/70">Stock Control</p>
             <h1 class="font-bacasime text-3xl sm:text-4xl tracking-[0.06em] text-white leading-none mt-2">
@@ -226,7 +226,7 @@ onMounted(async () => {
             </h1>
           </div>
 
-          <div class="flex flex-wrap items-center gap-4 sm:gap-5">
+          <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-5">
             <div v-if="isLoading" class="flex items-center gap-3">
               <SkeletonBlock class="h-3.5 w-20" />
             </div>
@@ -238,7 +238,7 @@ onMounted(async () => {
               </span>
             </div>
 
-            <div class="w-48">
+            <div class="w-full sm:w-48">
               <LuxSelect
                 v-model="stockSortOrder"
                 :options="stockSortOptions"
@@ -248,7 +248,7 @@ onMounted(async () => {
           </div>
         </div>
 
-        <nav class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]">
+        <nav class="flex items-center gap-5 sm:gap-6 -mb-px overflow-x-auto no-scrollbar flex-nowrap font-sans text-[11px] uppercase tracking-[0.2em]">
           <button
             @click="selectedCategoryFilter = 'all'"
             class="pb-3.5 border-b-2 transition-colors whitespace-nowrap"
@@ -336,14 +336,14 @@ onMounted(async () => {
             <div
               v-for="item in section.items"
               :key="item.id"
-              class="lux-card-hover px-5 py-4 rounded-sm bg-white/[0.04] border flex items-center justify-between gap-4 hover:bg-white/[0.07]"
+              class="lux-card-hover px-4 sm:px-5 py-4 rounded-sm bg-white/[0.04] border flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 sm:gap-4 hover:bg-white/[0.07]"
               :class="Number(item.current_stock) <= 0 || item.is_low_stock
                 ? 'border-rose-400/35 hover:border-rose-400/60'
                 : 'border-white/15 hover:border-white/30'"
             >
               <!-- Item Name & Clean Status -->
               <div class="min-w-0 space-y-2">
-                <h3 class="font-alegreya text-[18px] sm:text-[19px] text-white truncate leading-snug">
+                <h3 class="font-alegreya text-[17px] sm:text-[19px] text-white line-clamp-2 sm:truncate leading-snug">
                   {{ item.item_name }}
                 </h3>
                 <div class="flex flex-wrap items-center gap-2.5">
@@ -367,7 +367,7 @@ onMounted(async () => {
               </div>
 
               <!-- Minimal Inline Stock Stepper -->
-              <div class="inline-flex items-center rounded-sm border border-white/25 bg-obsidian-950/80 divide-x divide-white/15 flex-shrink-0">
+              <div class="inline-flex items-center self-start sm:self-auto rounded-sm border border-white/25 bg-obsidian-950/80 divide-x divide-white/15 flex-shrink-0">
                 <button
                   type="button"
                   :disabled="Number(item.current_stock) === 0"
@@ -414,14 +414,14 @@ onMounted(async () => {
         role="dialog"
         aria-modal="true"
         aria-labelledby="quantity-correction-title"
-        class="fixed inset-0 z-50 bg-obsidian-950/85 backdrop-blur-sm flex items-center justify-center p-4"
+        class="fixed inset-0 z-50 bg-obsidian-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
         @keydown.esc="!correctionBusy && (correctionItem = null)"
         @click.self="!correctionBusy && (correctionItem = null)"
       >
-        <form ref="correctionModalRef" @submit.prevent="correctQuantity" novalidate class="lux-modal-panel w-full max-w-md rounded-none bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
-        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
+        <form ref="correctionModalRef" @submit.prevent="correctQuantity" novalidate class="lux-modal-panel w-full max-w-md max-h-[90dvh] flex flex-col rounded-none bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent flex-shrink-0"></div>
 
-        <div class="px-6 py-4 border-b border-white/15 flex items-center justify-between gap-4">
+        <div class="px-5 sm:px-6 py-4 border-b border-white/15 flex items-center justify-between gap-4 flex-shrink-0">
           <h2 id="quantity-correction-title" class="font-bacasime text-xl tracking-[0.08em] text-white leading-none">
             {{ movementType === 'adjustment' ? 'Adjust Quantity' : movementType === 'stock_in' ? 'Stock In' : 'Stock Out' }}
           </h2>
@@ -430,13 +430,13 @@ onMounted(async () => {
             aria-label="Close"
             :disabled="correctionBusy"
             @click="correctionItem = null"
-            class="text-white/60 hover:text-white p-1 -mr-1 disabled:opacity-40 transition-colors"
+            class="text-white/60 hover:text-white p-1.5 -mr-1.5 disabled:opacity-40 transition-colors"
           >
             <X class="w-4 h-4" />
           </button>
         </div>
 
-        <div class="p-6 space-y-4">
+        <div class="p-5 sm:p-6 space-y-4 overflow-y-auto overscroll-contain">
           <div class="flex items-baseline justify-between gap-3">
             <p class="font-alegreya text-lg text-white leading-snug">{{ correctionItem.item_name }}</p>
             <span class="font-mono text-xs text-ivory/55 tabular-nums flex-shrink-0">Current: {{ correctionItem.current_stock }}</span>

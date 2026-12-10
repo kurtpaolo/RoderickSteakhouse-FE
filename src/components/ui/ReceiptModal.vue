@@ -58,7 +58,7 @@ const handlePrint = () => {
 </script>
 
 <template>
-  <div role="dialog" aria-modal="true" aria-label="Restaurant digital receipt" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-sm" @click="emit('close')">
+  <div role="dialog" aria-modal="true" aria-label="Restaurant digital receipt" class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-obsidian-950/85 backdrop-blur-sm" @click="emit('close')">
     <div v-if="loadError" @click.stop class="lux-modal-panel w-full max-w-sm bg-obsidian-900 border border-ivory/20 p-5 shadow-2xl">
       <p role="alert" class="text-sm text-rose-200">{{ loadError }}</p>
       <button type="button" @click="loadReceipt" class="lux-btn mt-4 mr-3 border border-ivory/30 px-3 py-2 text-xs uppercase tracking-wider hover:border-ivory/70">Try again</button>
@@ -66,27 +66,27 @@ const handlePrint = () => {
     </div>
     <div
       v-else
-      class="lux-modal-panel receipt-paper relative w-full max-w-lg bg-ivory text-obsidian-950 shadow-2xl p-6 sm:p-7 border border-obsidian-950/20 overflow-hidden max-h-[90vh] overflow-y-auto"
+      class="lux-modal-panel receipt-paper relative w-full max-w-lg bg-ivory text-obsidian-950 shadow-2xl p-4 sm:p-7 border border-obsidian-950/20 overflow-hidden max-h-[90dvh] overflow-y-auto overscroll-contain"
       @click.stop
     >
       <div class="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-brass-600 via-brass-400 to-brass-600"></div>
 
-      <div class="flex items-center justify-between pb-3 border-b border-obsidian-950/10 no-print">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 pt-1 border-b border-obsidian-950/10 no-print">
         <span class="text-[10px] font-mono uppercase tracking-widest text-obsidian-950/60 font-semibold">
           {{ isLoading ? 'Preparing Receipt...' : (latestPayment?.receipt_number ? 'Official Digital Receipt' : 'Booking Summary') }}
         </span>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 ml-auto">
           <button
             :disabled="isLoading"
             @click="handlePrint"
-            class="lux-btn px-3 py-1 rounded-none bg-obsidian-950 text-ivory text-xs font-semibold hover:bg-obsidian-800 flex items-center gap-1 disabled:opacity-45"
+            class="lux-btn px-3 py-1.5 rounded-none bg-obsidian-950 text-ivory text-xs font-semibold hover:bg-obsidian-800 flex items-center gap-1 disabled:opacity-45"
           >
             Print Slip
           </button>
           <button
             aria-label="Close"
             @click="emit('close')"
-            class="p-1 text-obsidian-950/60 hover:text-obsidian-950 text-base leading-none transition-colors"
+            class="p-1.5 text-obsidian-950/60 hover:text-obsidian-950 text-base leading-none transition-colors"
           >
             ✕
           </button>

@@ -56,7 +56,7 @@ const toggleTableService = async (table) => {
 <template>
   <div class="min-h-screen bg-obsidian-950 text-ivory">
     <AdminHeader />
-    <main class="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 py-7 space-y-6">
+    <main class="max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-14 py-6 sm:py-7 space-y-6">
       <header class="pb-5 border-b border-ivory/10">
         <h1 class="font-bacasime text-3xl uppercase tracking-[0.14em]">Tables</h1>
         <p class="mt-2 text-sm text-ivory/65">Reassign upcoming bookings before taking a table out of service.</p>
@@ -92,8 +92,8 @@ const toggleTableService = async (table) => {
         <h2 :id="'area-' + area.id" class="font-bacasime text-xl mb-3">{{ area.name }} <span class="font-sans text-xs text-ivory/60">({{ area.tables.length }})</span></h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
           <div v-for="table in area.tables" :key="table.id" class="lux-card-hover bg-obsidian-900/45 border border-ivory/15 p-3.5 flex items-center justify-between gap-3">
-            <div>
-              <p class="text-xs font-medium text-ivory">{{ table.table_number }} · {{ table.min_capacity }}–{{ table.max_capacity }} guests</p>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-medium text-ivory truncate">{{ table.table_number }} · {{ table.min_capacity }}–{{ table.max_capacity }} guests</p>
               <p class="text-xs mt-0.5 inline-flex items-center gap-1.5" :class="table.status === 'maintenance' ? 'text-amber-300/85' : 'text-emerald-300/85'">
                 <span class="w-1.5 h-1.5 rounded-full" :class="table.status === 'maintenance' ? 'bg-amber-400' : 'bg-emerald-400'"></span>
                 <span>{{ table.status === 'maintenance' ? 'Out of service' : 'In service' }}</span>

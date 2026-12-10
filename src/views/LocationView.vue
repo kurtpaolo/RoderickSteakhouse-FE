@@ -103,18 +103,18 @@ const emit = defineEmits(['open-reserve'])
           </div>
 
           <div class="mt-6 space-y-3">
-            <div class="flex flex-wrap items-center gap-3">
+            <div class="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3">
               <button
                 type="button"
                 @click="emit('open-reserve')"
-                class="min-w-[165px] px-7 py-2.5 bg-white text-[#141414] border border-white font-alegreya text-sm sm:text-[15px] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
+                class="w-full sm:w-auto sm:min-w-[165px] px-7 py-2.5 bg-white text-[#141414] border border-white font-alegreya text-sm sm:text-[15px] hover:bg-brass-300 hover:border-brass-300 active:scale-[0.98] transition-all"
               >
                 Reserve a Table
               </button>
 
               <a
                 href="mailto:concierge@rodericksteakhouse.ph"
-                class="min-w-[155px] px-7 py-2.5 bg-transparent text-white border border-white/75 font-alegreya text-sm sm:text-[15px] text-center hover:border-brass-300 hover:text-brass-300 active:scale-[0.98] transition-all"
+                class="w-full sm:w-auto sm:min-w-[155px] px-7 py-2.5 bg-transparent text-white border border-white/75 font-alegreya text-sm sm:text-[15px] text-center hover:border-brass-300 hover:text-brass-300 active:scale-[0.98] transition-all"
               >
                 Send Email
               </a>
@@ -125,7 +125,7 @@ const emit = defineEmits(['open-reserve'])
                 href="https://maps.google.com/?q=Barangay+Zapote,+Bi%C3%B1an,+Laguna"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="inline-block min-w-[155px] px-7 py-2.5 bg-transparent text-white border border-white/75 font-alegreya text-sm sm:text-[15px] text-center hover:border-brass-300 hover:text-brass-300 active:scale-[0.98] transition-all"
+                class="block sm:inline-block w-full sm:w-auto sm:min-w-[155px] px-7 py-2.5 bg-transparent text-white border border-white/75 font-alegreya text-sm sm:text-[15px] text-center hover:border-brass-300 hover:text-brass-300 active:scale-[0.98] transition-all"
               >
                 View Maps
               </a>

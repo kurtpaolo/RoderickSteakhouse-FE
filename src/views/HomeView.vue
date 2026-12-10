@@ -18,7 +18,7 @@ const goToAbout = () => {
 <template>
   <div class="min-h-screen bg-obsidian-950 text-ivory">
     <!-- Hero section -->
-    <section class="relative min-h-[calc(100vh-5rem)] flex flex-col items-center justify-center px-3 sm:px-6 lg:px-8 py-16 overflow-hidden bg-obsidian-950">
+    <section class="relative min-h-[calc(100svh-4rem)] sm:min-h-[calc(100svh-5rem)] flex flex-col items-center justify-center px-4 sm:px-6 lg:px-8 pt-12 pb-20 sm:py-16 overflow-hidden bg-obsidian-950">
       <!-- Background Image: semi-background -->
       <div
         class="absolute inset-0 bg-cover bg-center scale-[1.01]"
@@ -32,21 +32,21 @@ const goToAbout = () => {
       <!-- Centerpiece Lockup -->
       <div class="relative z-10 w-full mx-auto flex flex-col items-center">
         <!-- RODE — Roderick Steakhouse — RICK Row -->
-        <div class="hero-enter-lead w-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 sm:gap-5 md:gap-7 select-none">
+        <div class="hero-enter-lead w-full grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 sm:gap-5 md:gap-7 select-none">
           <span
-            class="justify-self-end font-hegarty font-normal uppercase text-white opacity-[0.55] leading-none tracking-[0.015em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
+            class="justify-self-end font-hegarty font-normal uppercase text-white opacity-[0.55] leading-none tracking-[0.015em] text-[clamp(1.25rem,6.8vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
           >
             RODE
           </span>
 
           <h1
-            class="justify-self-center font-italianno font-normal text-white/95 leading-none whitespace-nowrap text-center translate-y-[0.14em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] text-[clamp(1.4rem,3.6vw,3.85rem)]"
+            class="justify-self-center font-italianno font-normal text-white/95 leading-none whitespace-nowrap text-center translate-y-[0.14em] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)] text-[clamp(1.15rem,4.2vw,3.85rem)]"
           >
             Roderick Steakhouse
           </h1>
 
           <span
-            class="justify-self-start font-hegarty font-normal uppercase text-white opacity-[0.55] leading-none tracking-[0.045em] text-[clamp(1.85rem,8.5vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
+            class="justify-self-start font-hegarty font-normal uppercase text-white opacity-[0.55] leading-none tracking-[0.045em] text-[clamp(1.25rem,6.8vw,3.5rem)] sm:text-[clamp(3.6rem,10.8vw,13.5rem)]"
           >
             RICK
           </span>
@@ -59,7 +59,7 @@ const goToAbout = () => {
         </p>
 
         <!-- Action Buttons: Reserve & Menu -->
-        <div class="hero-enter-actions mt-9 sm:mt-11 flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-5 w-full sm:w-auto">
+        <div class="hero-enter-actions mt-8 sm:mt-11 flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-5 w-full max-w-xs sm:max-w-none sm:w-auto">
           <button
             type="button"
             @click="emit('open-reserve')"
@@ -88,9 +88,9 @@ const goToAbout = () => {
     <!-- Editorial Atmosphere Subsection -->
     <section class="relative pt-12 sm:pt-16 pb-10 sm:pb-14 md:pb-16 bg-white text-[#141414] overflow-hidden">
       <!-- Top-Left Stacked Display Statement + Alegreya Subtext -->
-      <div class="max-w-[1520px] mx-auto px-5 sm:px-10 lg:px-14">
+      <div class="max-w-[1520px] mx-auto px-4 sm:px-10 lg:px-14">
         <div class="relative z-20">
-          <h2 class="font-bacasime font-normal text-4xl sm:text-6xl lg:text-[4.5rem] xl:text-[5rem] tracking-[0.02em] leading-[1.03] uppercase text-[#141414]">
+          <h2 class="font-bacasime font-normal text-[clamp(2rem,8.8vw,3.75rem)] sm:text-6xl lg:text-[4.5rem] xl:text-[5rem] tracking-[0.02em] leading-[1.03] uppercase text-[#141414]">
             <span class="block">CAME FOR A CUT,</span>
             <span class="block">STAYED FOR</span>
             <span class="block">THE NIGHT.</span>
@@ -180,7 +180,7 @@ const goToAbout = () => {
           </div>
 
           <div class="md:col-span-6 md:pr-6 lg:pr-10 md:text-right">
-            <p class="font-bacasime font-normal text-4xl sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem] tracking-[0.02em] leading-[1.03] uppercase text-[#141414]">
+            <p class="font-bacasime font-normal text-[clamp(2rem,8.8vw,3.75rem)] sm:text-6xl lg:text-[4.25rem] xl:text-[4.75rem] tracking-[0.02em] leading-[1.03] uppercase text-[#141414]">
               <span class="block">EVENINGS</span>
               <span class="block">START HERE.</span>
               <span class="block">THE BEST ONES</span>
@@ -207,12 +207,12 @@ const goToAbout = () => {
       </div>
 
       <!-- Full-Width Bright Red Asimovian Brand Closer -->
-      <div class="mt-14 sm:mt-20 md:mt-24 w-full select-none overflow-hidden">
-        <p class="font-asimovian font-normal uppercase text-[#FF0000] leading-[0.9] tracking-[0.02em] text-[clamp(3.1rem,12.6vw,15rem)]">
-          <span class="block text-left whitespace-nowrap -translate-x-[0.22em]">
+      <div class="mt-12 sm:mt-20 md:mt-24 w-full px-3 sm:px-0 py-1.5 select-none overflow-x-clip">
+        <p class="font-asimovian font-normal uppercase text-[#FF0000] leading-[0.9] tracking-[0.02em] text-[clamp(1.75rem,10.2vw,15rem)]">
+          <span class="block text-left whitespace-nowrap sm:-translate-x-[0.22em]">
             RODERICK
           </span>
-          <span class="block text-right whitespace-nowrap translate-x-[0.22em] mt-2 sm:mt-4">
+          <span class="block text-right whitespace-nowrap sm:translate-x-[0.22em] mt-2 sm:mt-4">
             STEAKHOUSE
           </span>
         </p>
@@ -220,7 +220,7 @@ const goToAbout = () => {
     </section>
 
     <!-- Minimal Founder Section -->
-    <section class="relative py-20 sm:py-24 md:py-28 px-6 sm:px-10 lg:px-14 bg-[#1A130D] text-ivory overflow-hidden">
+    <section class="relative py-14 sm:py-24 md:py-28 px-5 sm:px-10 lg:px-14 bg-[#1A130D] text-ivory overflow-hidden">
       <!-- Subtle Warm Ambient Glow -->
       <div
         aria-hidden="true"

@@ -100,15 +100,15 @@ const scrollToCategory = (catId) => {
 
     <div
       v-if="visibleGroups.length > 1" :class="{ 'skeleton-layout': loadingMenu }" :inert="loadingMenu"
-      class="sticky top-16 sm:top-20 z-30 bg-obsidian-950/90 backdrop-blur-md border-y border-white/15 py-3 px-5 sm:px-10"
+      class="sticky top-16 sm:top-20 z-30 bg-obsidian-950/90 backdrop-blur-md border-y border-white/15 py-2.5 sm:py-3 px-4 sm:px-10"
     >
-      <div class="max-w-5xl mx-auto flex items-center justify-center flex-wrap gap-6 sm:gap-10">
+      <div class="max-w-5xl mx-auto flex items-center justify-start sm:justify-center overflow-x-auto no-scrollbar flex-nowrap sm:flex-wrap gap-5 sm:gap-10">
         <button
           data-skeleton-box v-for="group in visibleGroups"
           :key="group.id"
           type="button"
           @click="scrollToCategory(group.id)"
-          class="font-sans text-[11px] uppercase tracking-[0.24em] py-1 transition-colors border-b-2"
+          class="font-sans text-[11px] uppercase tracking-[0.24em] py-1.5 sm:py-1 transition-colors border-b-2 whitespace-nowrap flex-shrink-0"
           :class="activeCategoryId === group.id
             ? 'text-white border-white font-semibold'
             : 'text-white/60 border-transparent hover:text-white'"
@@ -168,19 +168,19 @@ const scrollToCategory = (catId) => {
           </div>
 
           <!-- Two-Column Split Menu Grid with Center Vertical Hairline -->
-          <div class="relative grid grid-cols-1 md:grid-cols-2 gap-y-8 sm:gap-y-10 md:gap-x-16 lg:gap-x-20">
+          <div class="relative grid grid-cols-1 lg:grid-cols-2 gap-y-8 sm:gap-y-10 lg:gap-x-12 xl:gap-x-20">
             <div
               aria-hidden="true"
-              class="hidden md:block pointer-events-none absolute top-1 bottom-1 left-1/2 -translate-x-1/2 w-[1px] bg-white/20"
+              class="hidden lg:block pointer-events-none absolute top-1 bottom-1 left-1/2 -translate-x-1/2 w-[1px] bg-white/20"
             ></div>
 
             <article
               v-for="item in group.items"
               :key="item.id"
-              class="group flex items-start gap-5 sm:gap-6"
+              class="group flex items-start gap-3.5 sm:gap-5 xl:gap-6"
             >
               <!-- Large Dish Thumbnail -->
-              <div class="w-40 h-40 sm:w-52 sm:h-52 lg:w-60 lg:h-60 rounded-sm overflow-hidden bg-obsidian-900 border border-white/20 flex-shrink-0 flex items-center justify-center">
+              <div class="w-24 h-24 sm:w-40 sm:h-40 lg:w-36 lg:h-36 xl:w-56 xl:h-56 rounded-sm overflow-hidden bg-obsidian-900 border border-white/20 flex-shrink-0 flex items-center justify-center">
                 <DishPhoto :key="item.image_url" icon-class="w-5 h-5 text-white/35"
                   v-if="item.image_url && !brokenImages[item.id]"
                   :src="item.image_url"
@@ -194,11 +194,11 @@ const scrollToCategory = (catId) => {
 
               <!-- Dish Details -->
               <div class="flex-1 min-w-0 pt-0.5">
-                <div class="flex items-baseline justify-between gap-4">
-                  <h3 class="font-alegreya font-medium text-lg sm:text-[19px] text-white group-hover:text-brass-200 transition-colors leading-snug">
+                <div class="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-3 gap-y-0.5 sm:gap-4">
+                  <h3 class="font-alegreya font-medium text-base sm:text-[19px] text-white group-hover:text-brass-200 transition-colors leading-snug">
                     <span data-skeleton-text>{{ item.name }}</span>
                   </h3>
-                  <span class="font-alegreya font-medium text-base sm:text-lg text-white tabular-nums whitespace-nowrap">
+                  <span class="font-alegreya font-medium text-sm sm:text-lg text-white tabular-nums whitespace-nowrap">
                     <span data-skeleton-text>₱{{ Number(item.price).toLocaleString() }}</span>
                   </span>
                 </div>
@@ -207,7 +207,7 @@ const scrollToCategory = (catId) => {
                   <span data-skeleton-text>{{ item.description }}</span>
                 </p>
 
-                <div class="mt-3.5 flex items-center justify-between gap-3">
+                <div class="mt-3 sm:mt-3.5 flex flex-wrap items-center justify-between gap-2 sm:gap-3">
                   <span
                     v-if="isSoldOut(item)"
                     class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-none bg-rose-500/20 border border-rose-400/55 font-sans text-[10px] leading-none font-medium uppercase tracking-[0.14em] text-rose-100"

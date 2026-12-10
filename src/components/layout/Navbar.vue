@@ -1,8 +1,8 @@
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '../../composables/useAuth'
-import { User, LogOut, Settings, Shield, Loader2 } from 'lucide-vue-next'
+import { User, LogOut, Settings, Shield, Loader2, Menu, X } from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
@@ -11,34 +11,61 @@ const { user, displayName, isAuthenticated, isStaffOrAdmin, logout, isSigningOut
 const emit = defineEmits(['open-reserve', 'open-auth', 'open-settings'])
 
 const isDropdownOpen = ref(false)
+const isMobileMenuOpen = ref(false)
 const dropdownRef = ref(null)
+const headerRef = ref(null)
+
+const closeAllMenus = () => {
+  isDropdownOpen.value = false
+  isMobileMenuOpen.value = false
+}
+
+watch(() => route.fullPath, closeAllMenus)
 
 const handleLogout = async () => {
   try {
     await logout()
   } finally {
-    isDropdownOpen.value = false
+    closeAllMenus()
   }
 }
 
 const handleGoAdmin = () => {
-  isDropdownOpen.value = false
+  closeAllMenus()
   router.push('/admin')
 }
 
 const handleOpenSettings = () => {
-  isDropdownOpen.value = false
+  closeAllMenus()
   emit('open-settings')
+}
+
+const handleOpenAuthFromDrawer = () => {
+  closeAllMenus()
+  emit('open-auth')
 }
 
 const handleClickOutside = (event) => {
   if (dropdownRef.value && !dropdownRef.value.contains(event.target)) {
     isDropdownOpen.value = false
   }
+  if (headerRef.value && !headerRef.value.contains(event.target)) {
+    isMobileMenuOpen.value = false
+  }
 }
 
-onMounted(() => document.addEventListener('click', handleClickOutside))
-onUnmounted(() => document.removeEventListener('click', handleClickOutside))
+const handleEscape = (event) => {
+  if (event.key === 'Escape') closeAllMenus()
+}
+
+onMounted(() => {
+  document.addEventListener('click', handleClickOutside)
+  document.addEventListener('keydown', handleEscape)
+})
+onUnmounted(() => {
+  document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', handleEscape)
+})
 
 const navItems = [
   { name: 'HOME', path: '/' },
@@ -48,30 +75,30 @@ const navItems = [
 ]
 
 const navigateTo = (path) => {
-  isDropdownOpen.value = false
+  closeAllMenus()
   router.push(path)
 }
 </script>
 
 <template>
-  <header class="sticky top-0 z-40 w-full bg-obsidian-950/90 backdrop-blur-md border-b border-ivory/10">
-    <div class="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 h-16 sm:h-20 flex items-center justify-between gap-4">
+  <header ref="headerRef" class="sticky top-0 z-40 w-full bg-obsidian-950/90 backdrop-blur-md border-b border-ivory/10">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-14 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Minimal Wordmark (Consistent with Footer) -->
       <button
         type="button"
         @click="navigateTo('/')"
-        class="group flex items-baseline gap-2.5 select-none text-left focus:outline-none"
+        class="group flex items-baseline gap-1.5 sm:gap-2.5 select-none text-left focus:outline-none min-w-0"
       >
-        <span class="font-bacasime text-xl sm:text-2xl tracking-[0.18em] uppercase text-ivory group-hover:text-brass-200 transition-colors leading-none">
+        <span class="font-bacasime text-lg sm:text-2xl tracking-[0.16em] sm:tracking-[0.18em] uppercase text-ivory group-hover:text-brass-200 transition-colors leading-none">
           RODERICK
         </span>
-        <span class="font-italianno text-2xl sm:text-[1.7rem] text-brass-300/85 leading-none">
+        <span class="font-italianno text-xl sm:text-[1.7rem] text-brass-300/85 leading-none">
           Steakhouse
         </span>
       </button>
 
       <!-- Desktop Navigation -->
-      <nav class="hidden md:flex items-center gap-8 text-[11px] uppercase tracking-[0.22em] font-sans">
+      <nav class="hidden lg:flex items-center gap-6 xl:gap-8 text-[11px] uppercase tracking-[0.22em] font-sans">
         <button
           v-for="item in navItems"
           :key="item.path"
@@ -103,13 +130,13 @@ const navigateTo = (path) => {
       </nav>
 
       <!-- Right Actions -->
-      <div class="flex items-center gap-3 flex-shrink-0">
-        <!-- Sign In (Guest) -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+        <!-- Sign In (Guest, tablet/desktop bar; phones use the drawer) -->
         <button
           v-if="!isAuthenticated"
           type="button"
           @click="emit('open-auth')"
-          class="px-2.5 sm:px-3 py-2 font-sans text-[11px] tracking-[0.2em] uppercase text-ivory/70 hover:text-ivory transition-colors whitespace-nowrap"
+          class="hidden sm:inline-flex px-3 py-2 font-sans text-[11px] tracking-[0.2em] uppercase text-ivory/70 hover:text-ivory transition-colors whitespace-nowrap"
         >
           Sign In
         </button>
@@ -118,16 +145,17 @@ const navigateTo = (path) => {
         <button
           type="button"
           @click="emit('open-reserve')"
-          class="lux-btn px-4 sm:px-6 py-2 sm:py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] sm:text-[11px] font-semibold tracking-[0.22em] uppercase hover:bg-brass-300 hover:border-brass-300 whitespace-nowrap"
+          class="lux-btn px-3 sm:px-6 py-2 sm:py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] sm:text-[11px] font-semibold tracking-[0.18em] sm:tracking-[0.22em] uppercase hover:bg-brass-300 hover:border-brass-300 whitespace-nowrap"
         >
-          Reserve Now
+          <span class="sm:hidden">Reserve</span>
+          <span class="hidden sm:inline">Reserve Now</span>
         </button>
 
         <!-- Account Menu (Authenticated Users) -->
         <div v-if="isAuthenticated" ref="dropdownRef" class="relative">
           <button
             type="button"
-            @click="isDropdownOpen = !isDropdownOpen"
+            @click="isMobileMenuOpen = false; isDropdownOpen = !isDropdownOpen"
             aria-label="Account Menu"
             class="lux-btn h-9 w-9 bg-obsidian-900 border flex items-center justify-center"
             :class="isDropdownOpen
@@ -141,7 +169,7 @@ const navigateTo = (path) => {
             <div
               v-if="isDropdownOpen"
               style="transform-origin: top right;"
-              class="absolute right-0 mt-2.5 w-52 bg-obsidian-900 border border-ivory/20 shadow-2xl z-50 overflow-hidden"
+              class="absolute right-0 mt-2.5 w-52 max-w-[calc(100vw-2rem)] bg-obsidian-900 border border-ivory/20 shadow-2xl z-50 overflow-hidden"
             >
               <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
 
@@ -190,30 +218,74 @@ const navigateTo = (path) => {
             </div>
           </Transition>
         </div>
+
+        <!-- Mobile & Tablet 3-Line Menu Trigger -->
+        <button
+          type="button"
+          @click="isDropdownOpen = false; isMobileMenuOpen = !isMobileMenuOpen"
+          :aria-expanded="isMobileMenuOpen"
+          aria-controls="mobile-primary-nav"
+          aria-label="Toggle navigation menu"
+          class="lg:hidden lux-btn h-9 w-9 bg-obsidian-900 border flex items-center justify-center"
+          :class="isMobileMenuOpen
+            ? 'border-brass-300/70 text-ivory'
+            : 'border-ivory/20 text-ivory/80 hover:border-ivory/55 hover:text-ivory'"
+        >
+          <X v-if="isMobileMenuOpen" class="w-4 h-4" />
+          <Menu v-else class="w-4 h-4" />
+        </button>
       </div>
     </div>
 
-    <!-- Mobile Navigation -->
-    <div class="md:hidden border-t border-ivory/10 bg-obsidian-950/95 px-4 py-2 flex items-center justify-around text-[10px] font-sans tracking-[0.2em] uppercase">
-      <button
-        v-for="item in navItems"
-        :key="item.path"
-        type="button"
-        @click="navigateTo(item.path)"
-        :class="route.path === item.path ? 'text-ivory font-medium' : 'text-ivory/55'"
-        class="py-1 transition-colors"
+    <!-- Mobile & Tablet Top-to-Bottom Animated Navigation Drawer -->
+    <Transition name="lux-drawer">
+      <nav
+        v-if="isMobileMenuOpen"
+        id="mobile-primary-nav"
+        aria-label="Mobile navigation"
+        class="lg:hidden absolute top-full inset-x-0 z-50 bg-obsidian-950 border-b border-ivory/15 shadow-[0_24px_60px_rgba(0,0,0,0.85)] overflow-hidden"
       >
-        {{ item.name }}
-      </button>
-      <button
-        v-if="isAuthenticated && !isStaffOrAdmin"
-        type="button"
-        @click="navigateTo('/my-bookings')"
-        :class="route.path === '/my-bookings' ? 'text-ivory font-medium border-b border-brass-300 pb-0.5' : 'text-ivory/55'"
-        class="py-1 hover:text-ivory transition-colors"
-      >
-        MY BOOKINGS
-      </button>
-    </div>
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/60 to-transparent"></div>
+
+        <div class="px-4 py-3 divide-y divide-ivory/10">
+          <div class="space-y-0.5 pb-2">
+            <button
+              v-for="item in navItems"
+              :key="item.path"
+              type="button"
+              @click="navigateTo(item.path)"
+              class="w-full min-h-[44px] px-3 flex items-center justify-between text-left font-sans text-[11px] uppercase tracking-[0.24em] transition-colors border-l-2"
+              :class="route.path === item.path
+                ? 'border-brass-300 text-ivory font-semibold bg-ivory/[0.04]'
+                : 'border-transparent text-ivory/65 hover:text-ivory hover:bg-ivory/[0.03]'"
+            >
+              <span>{{ item.name }}</span>
+            </button>
+
+            <button
+              v-if="isAuthenticated && !isStaffOrAdmin"
+              type="button"
+              @click="navigateTo('/my-bookings')"
+              class="w-full min-h-[44px] px-3 flex items-center justify-between text-left font-sans text-[11px] uppercase tracking-[0.24em] transition-colors border-l-2"
+              :class="route.path === '/my-bookings'
+                ? 'border-brass-300 text-ivory font-semibold bg-ivory/[0.04]'
+                : 'border-transparent text-ivory/65 hover:text-ivory hover:bg-ivory/[0.03]'"
+            >
+              <span>MY BOOKINGS</span>
+            </button>
+          </div>
+
+          <div v-if="!isAuthenticated" class="pt-3 pb-1 sm:hidden">
+            <button
+              type="button"
+              @click="handleOpenAuthFromDrawer"
+              class="lux-btn w-full min-h-[44px] px-4 border border-ivory/25 bg-white/[0.04] text-ivory font-sans text-[11px] font-medium uppercase tracking-[0.22em] hover:border-ivory/60"
+            >
+              Sign In / Register
+            </button>
+          </div>
+        </div>
+      </nav>
+    </Transition>
   </header>
 </template>

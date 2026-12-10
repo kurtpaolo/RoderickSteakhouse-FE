@@ -26,14 +26,14 @@ const handleLogout = async () => {
   <Transition name="lux-modal">
     <div
       v-if="isOpen" role="dialog" aria-modal="true" aria-label="Account settings"
-      class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-sm"
+      class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-obsidian-950/85 backdrop-blur-sm"
       @click.self="emit('close')"
     >
-      <div class="lux-modal-panel relative w-full max-w-md rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
-      <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
+      <div class="lux-modal-panel relative w-full max-w-md max-h-[90dvh] flex flex-col rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
+      <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent flex-shrink-0"></div>
 
       <!-- Modal Header -->
-      <div class="px-6 sm:px-7 py-5 border-b border-white/15 flex items-start justify-between gap-4">
+      <div class="px-5 sm:px-7 py-4 sm:py-5 border-b border-white/15 flex items-start justify-between gap-4 flex-shrink-0">
         <div>
           <p class="text-[10px] font-sans uppercase tracking-[0.26em] text-white/60">Profile</p>
           <h2 class="font-bacasime text-2xl tracking-[0.06em] text-white leading-none mt-1.5">
@@ -51,7 +51,7 @@ const handleLogout = async () => {
         </button>
       </div>
 
-      <div class="p-6 sm:p-7 space-y-5">
+      <div class="p-5 sm:p-7 space-y-5 overflow-y-auto overscroll-contain">
         <!-- Identity Strip -->
         <div class="flex items-center justify-between gap-3 pb-5 border-b border-white/15">
           <div class="flex items-center gap-3.5 min-w-0">

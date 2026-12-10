@@ -7,7 +7,7 @@ const emit = defineEmits(['open-reserve', 'open-auth'])
 
 <template>
   <footer class="bg-obsidian-950 border-t border-ivory/10 text-ivory">
-    <div class="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-14 pt-10 pb-6">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-14 pt-10 pb-6">
       <!-- Single Wide Landscape Row -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-10 items-start">
         <!-- Brand & House -->
@@ -68,7 +68,7 @@ const emit = defineEmits(['open-reserve', 'open-auth'])
       </div>
 
       <!-- Compact Bottom Bar -->
-      <div class="mt-8 pt-4 border-t border-ivory/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-ivory/45">
+      <div class="mt-8 pt-4 border-t border-ivory/10 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[11px] text-ivory/45">
         <p class="font-sans tracking-wide">© 2026 Roderick Steakhouse. All rights reserved.</p>
         <p class="font-bacasime tracking-wider text-ivory/55">Crafted Over Fire. Aged to Perfection.</p>
       </div>

@@ -276,7 +276,7 @@ const phaseClass = (booking) => {
   <div class="min-h-screen bg-obsidian-950 text-ivory flex flex-col">
     <AdminHeader :inert="Boolean(activeBooking)" />
 
-    <main :inert="Boolean(activeBooking)" class="flex-1 max-w-[1440px] w-full mx-auto px-5 sm:px-10 lg:px-14 py-7 space-y-6">
+    <main :inert="Boolean(activeBooking)" class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-10 lg:px-14 py-6 sm:py-7 space-y-6">
       <!-- Top Header & Filter Strip -->
       <div class="flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-ivory/10">
         <div>
@@ -286,7 +286,7 @@ const phaseClass = (booking) => {
           </h1>
         </div>
 
-        <div class="flex flex-wrap items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.2em]">
+        <div class="flex items-center gap-1.5 w-full sm:w-auto overflow-x-auto no-scrollbar flex-nowrap font-sans text-[10px] uppercase tracking-[0.2em]">
           <button
             v-for="tab in [
               { id: 'all', label: `All (${submittedBookings.length})` },
@@ -295,7 +295,7 @@ const phaseClass = (booking) => {
             ]"
             :key="tab.id"
             @click="statusFilter = tab.id"
-            class="px-3.5 py-2 border transition-colors inline-flex items-center gap-2"
+            class="px-3.5 py-2 border transition-colors inline-flex items-center gap-2 whitespace-nowrap flex-shrink-0"
             :class="statusFilter === tab.id
               ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
               : 'bg-obsidian-900 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/35'"
@@ -318,34 +318,34 @@ const phaseClass = (booking) => {
       </Transition>
 
       <!-- Live KPI Summary Strip (powered by PostgreSQL vw_admin_dashboard_stats) -->
-      <div v-if="isLoading && !reservations.length" class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div v-for="n in 4" :key="`kpi-skel-${n}`" class="bg-obsidian-900 border border-ivory/15 px-4 py-3.5 space-y-2.5">
-          <SkeletonBlock class="h-2.5 w-28" />
-          <SkeletonBlock class="h-7 w-24" />
+      <div v-if="isLoading && !reservations.length" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div v-for="n in 4" :key="`kpi-skel-${n}`" class="bg-obsidian-900 border border-ivory/15 px-3 sm:px-4 py-3 sm:py-3.5 space-y-2.5 min-w-0">
+          <SkeletonBlock class="h-2.5 w-24 sm:w-28" />
+          <SkeletonBlock class="h-7 w-20 sm:w-24" />
         </div>
       </div>
-      <div v-else class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="bg-obsidian-900 border border-ivory/15 px-4 py-3.5">
-          <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/50">Verified Revenue</div>
-          <div class="font-mono text-xl sm:text-2xl font-semibold text-brass-300 mt-1 tabular-nums">
+      <div v-else class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div class="bg-obsidian-900 border border-ivory/15 px-3 sm:px-4 py-3 sm:py-3.5 min-w-0">
+          <div class="text-[9px] sm:text-[10px] font-sans uppercase tracking-[0.18em] sm:tracking-[0.22em] text-ivory/50 truncate">Verified Revenue</div>
+          <div class="font-mono text-lg sm:text-2xl font-semibold text-brass-300 mt-1 tabular-nums truncate">
             ₱{{ Number(stats.verified_revenue || 0).toLocaleString() }}
           </div>
         </div>
-        <div class="bg-obsidian-900 border border-ivory/15 px-4 py-3.5">
-          <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/50">Confirmed Bookings</div>
-          <div class="font-mono text-xl sm:text-2xl font-semibold text-emerald-300 mt-1 tabular-nums">
+        <div class="bg-obsidian-900 border border-ivory/15 px-3 sm:px-4 py-3 sm:py-3.5 min-w-0">
+          <div class="text-[9px] sm:text-[10px] font-sans uppercase tracking-[0.18em] sm:tracking-[0.22em] text-ivory/50 truncate">Confirmed Bookings</div>
+          <div class="font-mono text-lg sm:text-2xl font-semibold text-emerald-300 mt-1 tabular-nums">
             {{ confirmedCountLabel }}
           </div>
         </div>
-        <div class="bg-obsidian-900 border border-ivory/15 px-4 py-3.5">
-          <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/50">Voided Bookings</div>
-          <div class="font-mono text-xl sm:text-2xl font-semibold text-rose-300 mt-1 tabular-nums">
+        <div class="bg-obsidian-900 border border-ivory/15 px-3 sm:px-4 py-3 sm:py-3.5 min-w-0">
+          <div class="text-[9px] sm:text-[10px] font-sans uppercase tracking-[0.18em] sm:tracking-[0.22em] text-ivory/50 truncate">Voided Bookings</div>
+          <div class="font-mono text-lg sm:text-2xl font-semibold text-rose-300 mt-1 tabular-nums">
             {{ cancelledCountLabel }}
           </div>
         </div>
-        <div class="bg-obsidian-900 border border-ivory/15 px-4 py-3.5">
-          <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/50">Low Stock Items</div>
-          <div class="font-mono text-xl sm:text-2xl font-semibold mt-1 tabular-nums" :class="stats.low_stock_count > 0 ? 'text-amber-300' : 'text-ivory'">
+        <div class="bg-obsidian-900 border border-ivory/15 px-3 sm:px-4 py-3 sm:py-3.5 min-w-0">
+          <div class="text-[9px] sm:text-[10px] font-sans uppercase tracking-[0.18em] sm:tracking-[0.22em] text-ivory/50 truncate">Low Stock Items</div>
+          <div class="font-mono text-lg sm:text-2xl font-semibold mt-1 tabular-nums" :class="stats.low_stock_count > 0 ? 'text-amber-300' : 'text-ivory'">
             {{ stats.low_stock_count }}
           </div>
         </div>
@@ -353,7 +353,7 @@ const phaseClass = (booking) => {
 
       <!-- Structural Bookings Table / Card Skeletons -->
       <div v-if="isLoading" role="status" aria-label="Loading bookings" class="border border-ivory/15 bg-obsidian-900 overflow-hidden">
-        <div class="hidden sm:grid grid-cols-12 gap-4 bg-obsidian-950 border-b border-ivory/10 px-4 py-3.5 text-ivory/55 font-sans uppercase text-[10px] tracking-[0.22em]">
+        <div class="hidden md:grid grid-cols-12 gap-4 bg-obsidian-950 border-b border-ivory/10 px-4 py-3.5 text-ivory/55 font-sans uppercase text-[10px] tracking-[0.22em]">
           <span class="col-span-2">Attending Guest</span>
           <span class="col-span-3">Zone &amp; Schedule</span>
           <span class="col-span-2">Reference</span>
@@ -362,29 +362,29 @@ const phaseClass = (booking) => {
           <span class="col-span-1 text-right">Details</span>
         </div>
         <div class="divide-y divide-ivory/10">
-          <div v-for="n in 5" :key="`booking-row-skel-${n}`" class="p-4 grid grid-cols-2 sm:grid-cols-12 gap-3 sm:gap-4 items-center">
-            <div class="sm:col-span-2 space-y-1.5">
+          <div v-for="n in 5" :key="`booking-row-skel-${n}`" class="p-4 grid grid-cols-2 md:grid-cols-12 gap-3 md:gap-4 items-center">
+            <div class="md:col-span-2 space-y-1.5">
               <SkeletonBlock class="h-4 w-28" />
               <SkeletonBlock class="h-3 w-16" />
             </div>
-            <div class="sm:col-span-3 space-y-1.5">
+            <div class="md:col-span-3 space-y-1.5">
               <SkeletonBlock class="h-3.5 w-36" />
               <SkeletonBlock class="h-3 w-28" />
             </div>
-            <div class="sm:col-span-2 space-y-1.5">
+            <div class="md:col-span-2 space-y-1.5">
               <SkeletonBlock class="h-3.5 w-32" />
               <SkeletonBlock class="h-2.5 w-24" />
             </div>
-            <div class="sm:col-span-2 space-y-1.5">
+            <div class="md:col-span-2 space-y-1.5">
               <SkeletonBlock class="h-3.5 w-20" />
               <SkeletonBlock class="h-2.5 w-12" />
             </div>
-            <div class="sm:col-span-2 space-y-1.5">
+            <div class="md:col-span-2 space-y-1.5">
               <SkeletonBlock class="h-5 w-20" />
               <SkeletonBlock class="h-2.5 w-16" />
             </div>
-            <div class="col-span-2 sm:col-span-1 flex sm:justify-end">
-              <SkeletonBlock class="h-8 w-20" />
+            <div class="col-span-2 md:col-span-1 flex md:justify-end">
+              <SkeletonBlock class="h-8 w-full md:w-20" />
             </div>
           </div>
         </div>
@@ -411,7 +411,7 @@ const phaseClass = (booking) => {
             </thead>
             <tbody class="divide-y divide-ivory/10 text-xs">
               <tr v-for="b in paginatedBookings" :key="b.id" class="hover:bg-ivory/[0.03] transition-colors">
-                <td class="px-4 py-4">
+                <td data-label="Attending Guest" class="px-4 py-4">
                   <div class="font-alegreya text-[15px] text-ivory leading-snug">
                     {{ b.attendee_name || b.customer?.name || 'Guest' }}
                   </div>
@@ -422,7 +422,7 @@ const phaseClass = (booking) => {
                     </span>
                   </div>
                 </td>
-                <td class="px-4 py-4">
+                <td data-label="Zone & Schedule" class="px-4 py-4">
                   <div class="text-ivory/90">{{ b.dining_area }}</div>
                   <div class="text-[11px] font-mono text-ivory/55 mt-0.5">{{ b.reservation_date }} • {{ b.time_slot }}</div>
                 </td>
@@ -438,7 +438,7 @@ const phaseClass = (booking) => {
                     {{ b.payments[0].payment_method }}
                   </div>
                 </td>
-                <td class="px-4 py-4">
+                <td data-label="Status" class="px-4 py-4">
                   <span class="inline-block px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider border" :class="phaseClass(b)">
                     {{ phaseLabel(b) }}
                   </span>
@@ -453,7 +453,7 @@ const phaseClass = (booking) => {
                   <button
                     :disabled="loadingDetails && activeBooking?.id === b.id"
                     @click="openBookingModal(b)"
-                    class="lux-btn min-w-[84px] px-3.5 py-1.5 border border-ivory/25 text-ivory/80 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/70 hover:text-ivory inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50"
+                    class="lux-btn w-full md:w-auto min-w-[84px] px-3.5 py-2 md:py-1.5 border border-ivory/25 text-ivory/80 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/70 hover:text-ivory inline-flex items-center justify-center gap-1.5 whitespace-nowrap disabled:opacity-50"
                     :aria-busy="loadingDetails && activeBooking?.id === b.id"
                   >
                     <Loader2 v-if="loadingDetails && activeBooking?.id === b.id" class="w-3 h-3 animate-spin" />
@@ -814,7 +814,7 @@ const phaseClass = (booking) => {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
-@media (max-width: 700px) {
+@media (max-width: 767px) {
   .booking-list thead {
     position: absolute;
     width: 1px;
@@ -827,17 +827,20 @@ const phaseClass = (booking) => {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
-    gap: .8rem;
+    gap: .85rem;
     padding: 1rem;
   }
   .booking-list td { padding: 0; overflow-wrap: anywhere; }
+  .booking-list td:last-child { grid-column: 1 / -1; text-align: left; }
   .booking-list td[data-label]::before {
     display: block;
     content: attr(data-label);
     margin-bottom: .2rem;
-    font: .7rem sans-serif;
+    font: .65rem sans-serif;
+    text-transform: uppercase;
+    letter-spacing: .12em;
     color: #b4afa4;
   }
-  .booking-list td:last-child button { min-height: 2.5rem; }
+  .booking-list td:last-child button { min-height: 2.625rem; }
 }
 </style>

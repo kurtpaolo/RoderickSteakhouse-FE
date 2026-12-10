@@ -123,7 +123,7 @@ const goToMenu = () => {
         <img
           src="/roderick_transparent.png"
           alt="Roderick Roxas Orfella Jr."
-          class="pointer-events-none select-none absolute bottom-0 left-1/2 -translate-x-1/2 z-20 w-[350px] sm:w-[560px] md:w-[680px] lg:w-[780px] h-auto"
+          class="pointer-events-none select-none absolute bottom-0 left-1/2 -translate-x-1/2 z-20 w-[300px] sm:w-[560px] md:w-[680px] lg:w-[780px] h-auto"
         />
 
         <!-- Layer 3a (z-30): Masked ALWAYS (Only Pixels Overlapping Roderick Are Translucent White) -->
@@ -174,9 +174,9 @@ const goToMenu = () => {
         <!-- 01 · Rooted & Grown (Text Left, Photo Right) -->
         <div class="grid grid-cols-1 md:grid-cols-12 gap-10 md:gap-14 items-center">
           <div class="md:col-span-5 space-y-5">
-            <h2 class="font-italianno text-6xl sm:text-7xl lg:text-[5.25rem] text-ivory leading-[0.84]">
+            <h2 class="font-italianno text-5xl sm:text-7xl lg:text-[5.25rem] text-ivory leading-[0.84]">
               <span class="block">Rooted &amp;</span>
-              <span class="block pl-28 sm:pl-44 lg:pl-52">Grown</span>
+              <span class="block pl-16 sm:pl-44 lg:pl-52">Grown</span>
             </h2>
             <p class="font-alegreya text-lg sm:text-xl lg:text-[1.28rem] text-ivory/85 leading-[1.68]">
               Every plate carries the work of the farmers who tend our land. By championing local agriculture and seasonal harvests from Laguna and neighboring provinces, we honor their craft, protect agricultural livelihoods, and let honest, farm-fresh ingredients stand beside our finest cuts.
@@ -327,7 +327,7 @@ const goToMenu = () => {
               />
             </div>
 
-            <p class="mt-8 sm:mt-12 font-italianno text-5xl sm:text-6xl lg:text-[4.75rem] text-[#B87D3B] leading-none text-right self-end whitespace-nowrap">
+            <p class="mt-6 sm:mt-12 font-italianno text-3xl sm:text-6xl lg:text-[4.75rem] text-[#B87D3B] leading-none text-right self-end whitespace-nowrap">
               Bon Appetite
             </p>
           </div>
@@ -378,8 +378,8 @@ const goToMenu = () => {
   mask-repeat: no-repeat;
   -webkit-mask-position: center bottom;
   mask-position: center bottom;
-  -webkit-mask-size: 350px auto;
-  mask-size: 350px auto;
+  -webkit-mask-size: 300px auto;
+  mask-size: 300px auto;
 }
 
 @media (min-width: 640px) {
