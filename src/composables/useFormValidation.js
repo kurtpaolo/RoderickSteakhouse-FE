@@ -13,11 +13,8 @@ export const isValidPersonName = (value, minLetters = 1) => {
 }
 
 export const isValidPhone = (value) => {
-  const trimmed = String(value || '').trim()
-  if (!trimmed) return false
-  if (!/^[+\d\s().-]+$/.test(trimmed)) return false
-  const digits = trimmed.replace(/\D/g, '')
-  return digits.length >= 7 && digits.length <= 15
+  const digits = String(value || '').replace(/\D/g, '')
+  return digits.length === 11
 }
 
 // Reusable form validation state:

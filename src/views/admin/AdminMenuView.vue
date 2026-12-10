@@ -111,7 +111,7 @@ const handleDeleteConfirmInput = () => {
 }
 
 const dishValidators = computed(() => ({
-  name: () => (!String(form.value.name || '').trim() ? 'Enter a dish name (e.g. Dry-Aged Ribeye).' : ''),
+  name: () => (!String(form.value.name || '').trim() ? 'Enter a dish name.' : ''),
   category_id: () => (!form.value.category_id ? 'Select a menu category.' : ''),
   price: () => {
     if (form.value.price === '' || form.value.price === null) return 'Enter a price in PHP.'
@@ -695,7 +695,7 @@ const markBroken = (item) => {
           <h2 class="font-bacasime text-xl sm:text-[1.45rem] tracking-[0.08em] text-white leading-none">
             {{ editingItemId ? 'Edit Menu Item' : 'Add Menu Item' }}
           </h2>
-          <button aria-label="Close" @click="closeModal" class="text-white/60 hover:text-white p-1 -mr-1 transition-colors">
+          <button type="button" aria-label="Close" @click="closeModal" class="text-white/60 hover:text-white p-1 -mr-1 transition-colors">
             <X class="w-4 h-4" />
           </button>
         </div>

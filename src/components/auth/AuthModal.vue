@@ -1,9 +1,9 @@
 <script setup>
-import { ref, nextTick, watch } from 'vue'
+import { ref, computed, nextTick, watch } from 'vue'
 import { X, Lock, Mail, User, Phone, ArrowRight, Loader2, AlertCircle } from 'lucide-vue-next'
 import { useAuth } from '../../composables/useAuth'
 import { scrollToFirstError } from '../../utils/formScroll'
-import { useFormValidation, isValidEmail, isValidPersonName, isValidPhone } from '../../composables/useFormValidation'
+import { useFormValidation, isValidEmail, isValidPersonName } from '../../composables/useFormValidation'
 import FormFieldMessage from '../ui/FormFieldMessage.vue'
 
 const props = defineProps({
@@ -64,8 +64,8 @@ const registerValidators = {
     return ''
   },
   phone: () => {
-    if (!phone.value.trim()) return 'Enter your phone number (e.g. +63 917 000 0000).'
-    if (!isValidPhone(phone.value)) return 'Enter a valid phone number with at least 7 digits.'
+    if (!phone.value) return 'Enter your phone number.'
+    if (phone.value.length !== 11) return `Enter all 11 digits (${phone.value.length}/11 entered).`
     return ''
   },
   email: () => {
@@ -75,8 +75,8 @@ const registerValidators = {
     return ''
   },
   password: () => {
-    if (!password.value) return 'Create a password with at least 12 characters.'
-    if (password.value.length < 12) return `Use at least 12 characters (${password.value.length}/12 entered).`
+    if (!password.value) return 'Create a password with at least 8 characters.'
+    if (password.value.length < 8) return `Use at least 8 characters (${password.value.length}/8 entered).`
     return ''
   },
   password_confirmation: () => {
@@ -86,9 +86,29 @@ const registerValidators = {
   },
 }
 
-const sanitizeNameInput = (targetRef, fieldKey, event) => {
+const formatPhoneDisplay = (digits) => {
+  if (digits.length <= 4) return digits
+  if (digits.length <= 7) return `${digits.slice(0, 4)} ${digits.slice(4)}`
+  return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7, 11)}`
+}
+
+const formattedPhone = computed(() => formatPhoneDisplay(phone.value))
+
+const handlePhoneInput = (event) => {
+  const rawDigits = String(event.target.value || '').replace(/\D/g, '').slice(0, 11)
+  phone.value = rawDigits
+  event.target.value = formatPhoneDisplay(rawDigits)
+  errorMessage.value = ''
+  onFieldInput('phone', registerValidators.phone)
+}
+
+const sanitizeNameInput = (fieldKey, event) => {
   const cleaned = String(event.target.value || '').replace(/[^\p{L}\s.'-]/gu, '').slice(0, 60)
-  targetRef.value = cleaned
+  if (fieldKey === 'first_name') {
+    firstName.value = cleaned
+  } else if (fieldKey === 'last_name') {
+    lastName.value = cleaned
+  }
   event.target.value = cleaned
   errorMessage.value = ''
   onFieldInput(fieldKey, registerValidators[fieldKey])
@@ -308,7 +328,7 @@ const handleRegister = async () => {
                     :aria-invalid="Boolean(fieldErrors.first_name)"
                     :aria-describedby="fieldErrors.first_name ? 'auth-reg-first-name-msg' : undefined"
                     @blur="onFieldBlur('first_name', registerValidators.first_name)"
-                    @input="sanitizeNameInput(firstName, 'first_name', $event)"
+                    @input="sanitizeNameInput('first_name', $event)"
                     placeholder="First name"
                     class="w-full pl-10 pr-3.5 py-2.5 rounded-none bg-obsidian-950/90 border text-white text-base sm:text-sm placeholder:text-white/35 focus:outline-none transition-colors"
                     :class="fieldErrors.first_name ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
@@ -331,7 +351,7 @@ const handleRegister = async () => {
                   :aria-invalid="Boolean(fieldErrors.last_name)"
                   :aria-describedby="fieldErrors.last_name ? 'auth-reg-last-name-msg' : undefined"
                   @blur="onFieldBlur('last_name', registerValidators.last_name)"
-                  @input="sanitizeNameInput(lastName, 'last_name', $event)"
+                  @input="sanitizeNameInput('last_name', $event)"
                   placeholder="Last name"
                   class="w-full px-3.5 py-2.5 rounded-none bg-obsidian-950/90 border text-white text-base sm:text-sm placeholder:text-white/35 focus:outline-none transition-colors"
                   :class="fieldErrors.last_name ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
@@ -348,16 +368,18 @@ const handleRegister = async () => {
                 <Phone class="w-4 h-4 text-white/45 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true" />
                 <input
                   id="auth-reg-phone"
-                  v-model="phone"
+                  :value="formattedPhone"
                   name="phone"
                   autocomplete="section-register tel"
                   type="tel"
+                  inputmode="numeric"
+                  maxlength="13"
                   :aria-invalid="Boolean(fieldErrors.phone)"
                   :aria-describedby="fieldErrors.phone ? 'auth-reg-phone-msg' : undefined"
                   @blur="onFieldBlur('phone', registerValidators.phone)"
-                  @input="errorMessage = ''; onFieldInput('phone', registerValidators.phone)"
-                  placeholder="+63 917 000 0000"
-                  class="w-full pl-10 pr-3.5 py-2.5 rounded-none bg-obsidian-950/90 border text-white text-base sm:text-sm placeholder:text-white/35 focus:outline-none transition-colors"
+                  @input="handlePhoneInput"
+                  placeholder="0909 404 1001"
+                  class="w-full pl-10 pr-3.5 py-2.5 rounded-none bg-obsidian-950/90 border text-white font-mono text-base sm:text-sm placeholder:text-white/35 focus:outline-none transition-colors"
                   :class="fieldErrors.phone ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
                 />
               </div>
@@ -401,15 +423,15 @@ const handleRegister = async () => {
                   autocomplete="section-register new-password"
                   type="password"
                   :aria-invalid="Boolean(fieldErrors.password)"
-                  aria-describedby="auth-reg-password-msg"
+                  :aria-describedby="fieldErrors.password ? 'auth-reg-password-msg' : undefined"
                   @blur="onFieldBlur('password', registerValidators.password)"
                   @input="errorMessage = ''; onFieldInput('password', registerValidators.password); onFieldInput('password_confirmation', registerValidators.password_confirmation)"
-                  placeholder="At least 12 characters"
+                  placeholder="At least 8 characters"
                   class="w-full pl-10 pr-3.5 py-2.5 rounded-none bg-obsidian-950/90 border text-white text-base sm:text-sm placeholder:text-white/35 focus:outline-none transition-colors"
                   :class="fieldErrors.password ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/70'"
                 />
               </div>
-              <FormFieldMessage id="auth-reg-password-msg" :error="fieldErrors.password" helper="Minimum 12 characters." />
+              <FormFieldMessage id="auth-reg-password-msg" :error="fieldErrors.password" />
             </div>
 
             <div :data-error="Boolean(fieldErrors.password_confirmation)">
