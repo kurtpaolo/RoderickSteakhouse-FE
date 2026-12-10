@@ -193,10 +193,18 @@ const phaseLabel = (booking) => ({
 
 const phaseClass = (booking) => {
   const phase = resolveSeatingPhase(booking)
-  if (phase === 'voided') return 'bg-rose-500/10 text-rose-300 border-rose-500/40'
-  if (phase === 'completed') return 'bg-ivory/5 text-ivory/65 border-ivory/25'
-  if (phase === 'in_progress') return 'bg-brass-400/15 text-brass-200 border-brass-400/45'
-  return 'bg-emerald-500/10 text-emerald-300 border-emerald-500/35'
+  if (phase === 'voided') return 'text-rose-300'
+  if (phase === 'completed') return 'text-white/70'
+  if (phase === 'in_progress') return 'text-amber-200'
+  return 'text-emerald-300'
+}
+
+const getAreaPreviewImage = (areaName) => {
+  const name = String(areaName || '').toLowerCase()
+  if (name.includes('wine') || name.includes('cellar')) return '/wine-cellar.jpg'
+  if (name.includes('skyline') || name.includes('mezzanine') || name.includes('terrace')) return '/skyline.jpg'
+  if (name.includes('chef')) return '/chef-experience.jpg'
+  return '/dining-hall.jpg'
 }
 
 const formatPreorders = (booking) => {
@@ -215,38 +223,39 @@ const voidReasonText = (booking) => {
 
 <template>
   <div class="min-h-[82vh] bg-obsidian-950 text-ivory">
-    <section class="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 pt-10 sm:pt-12 pb-20 space-y-8">
+    <section class="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 pt-10 sm:pt-12 pb-20 space-y-8">
       <!-- Editorial Header + Minimal Underline Filter Bar -->
-      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 pb-5 border-b border-ivory/10">
-        <div>
-          <h1 class="font-bacasime text-3xl sm:text-4xl tracking-[0.06em] uppercase text-white leading-none">
+      <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 border-b border-white/15">
+        <div class="pb-5">
+          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-white/65">Reservations</p>
+          <h1 class="font-bacasime text-3xl sm:text-4xl tracking-[0.06em] text-white leading-none mt-2">
             My Bookings
           </h1>
-          <p v-if="isAuthenticated" class="font-alegreya text-sm text-ivory/55 mt-2">
+          <p v-if="isAuthenticated" class="font-alegreya text-[15px] text-white/70 mt-2.5">
             Confirmed reservations are non-refundable and cannot be cancelled or rescheduled by guests.
           </p>
         </div>
 
         <div
           v-if="isAuthenticated"
-          class="flex flex-wrap items-center gap-5 sm:gap-7 font-sans text-[11px] uppercase tracking-[0.2em]"
+          class="flex flex-wrap items-center gap-6 -mb-px font-sans text-[11px] uppercase tracking-[0.2em]"
         >
           <button
             v-for="tab in STATUS_TABS"
             :key="tab.id"
             type="button"
             @click="selectStatusTab(tab.id)"
-            class="relative py-2 transition-colors inline-flex items-center gap-2 border-b-[1.5px]"
+            class="relative pb-4 transition-colors inline-flex items-center gap-2 border-b-2 whitespace-nowrap"
             :class="statusFilter === tab.id
-              ? 'text-ivory border-brass-300 font-medium'
+              ? 'text-white border-white font-semibold'
               : unseenCountForTab(tab.id) > 0
-                ? 'text-brass-200 border-transparent hover:text-ivory'
-                : 'text-ivory/50 border-transparent hover:text-ivory'"
+                ? 'text-white/90 border-transparent hover:text-white'
+                : 'text-white/60 border-transparent hover:text-white'"
           >
             <span>{{ tab.label }}</span>
             <span
               v-if="unseenCountForTab(tab.id) > 0"
-              class="px-1.5 py-0.5 rounded-sm bg-brass-300 text-obsidian-950 font-mono text-[9px] font-bold leading-none tracking-normal"
+              class="px-1.5 py-0.5 rounded-none bg-white text-obsidian-950 font-sans text-[10px] font-bold leading-none tracking-normal tabular-nums"
             >
               {{ formatBadgeCount(unseenCountForTab(tab.id)) }}
             </span>
@@ -257,29 +266,29 @@ const voidReasonText = (booking) => {
       <!-- Guest Sign-In Gate -->
       <div
         v-if="!isAuthenticated"
-        class="max-w-lg mx-auto my-12 bg-obsidian-900/60 border border-ivory/10 rounded-sm shadow-2xl overflow-hidden"
+        class="max-w-lg mx-auto my-12 bg-obsidian-900 border border-white/20 rounded-sm shadow-2xl overflow-hidden"
       >
-        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/60 to-transparent"></div>
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
         <div class="p-8 sm:p-12 text-center space-y-5">
-          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-brass-300/80">Patron Access</p>
-          <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.08em] uppercase text-white">
+          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-white/65">Table Reservations</p>
+          <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.06em] text-white">
             Sign In to View Bookings
           </h2>
-          <p class="font-alegreya text-base text-ivory/65 leading-relaxed">
+          <p class="font-alegreya text-[15px] text-white/75 leading-relaxed">
             Access your table reservations, assigned table numbers, pre-ordered cuts, and official digital receipts.
           </p>
           <div class="pt-3 flex flex-wrap justify-center gap-3">
             <button
               type="button"
               @click="emit('open-auth')"
-              class="lux-btn px-7 py-3 bg-ivory/95 text-obsidian-950 border border-ivory/95 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300"
+              class="lux-btn px-7 py-3 rounded-sm bg-white text-obsidian-950 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200"
             >
               Sign In / Register
             </button>
             <button
               type="button"
               @click="router.push('/menu')"
-              class="lux-btn px-6 py-3 border border-ivory/25 text-ivory/80 font-sans text-[11px] uppercase tracking-[0.2em] hover:border-ivory/65 hover:text-ivory"
+              class="lux-btn px-6 py-3 rounded-sm border border-white/25 bg-white/[0.04] text-white font-sans text-[11px] uppercase tracking-[0.2em] hover:border-white/65"
             >
               Browse Menu
             </button>
@@ -287,56 +296,57 @@ const voidReasonText = (booking) => {
         </div>
       </div>
 
-      <!-- Authenticated Reservations Ledger -->
+      <!-- Authenticated Reservations -->
       <template v-else>
         <Transition name="alert-slide">
-          <div v-if="errorMessage" role="alert" class="p-4 bg-rose-950/50 border border-rose-500/40 text-rose-200 font-alegreya text-sm">
+          <div v-if="errorMessage" role="alert" class="p-4 rounded-sm bg-rose-950/60 border border-rose-400/45 text-rose-100 font-sans text-xs sm:text-sm">
             {{ errorMessage }}
           </div>
         </Transition>
 
-        <!-- Clean architectural card skeletons matching live booking cards -->
+        <!-- Clean Skeleton Cards matching Live Booking Rows -->
         <div v-if="isLoading" role="status" aria-label="Loading bookings" class="space-y-4">
           <div
             v-for="n in 3"
             :key="`booking-skel-${n}`"
-            class="bg-obsidian-900/55 border border-ivory/10 rounded-sm p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6"
+            class="bg-white/[0.04] border border-white/15 rounded-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6"
           >
-            <div class="space-y-3 flex-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-2.5">
-                <SkeletonBlock class="h-4 w-44" />
-                <SkeletonBlock class="h-5 w-20" />
-                <SkeletonBlock class="h-3.5 w-28" />
-              </div>
-              <SkeletonBlock class="h-6 w-52" />
-              <div class="flex flex-wrap items-center gap-3 pt-0.5">
-                <SkeletonBlock class="h-3.5 w-28" />
-                <SkeletonBlock class="h-3.5 w-24" />
-                <SkeletonBlock class="h-3.5 w-28" />
-                <SkeletonBlock class="h-3.5 w-20" />
+            <div class="flex items-start sm:items-center gap-4 sm:gap-5 flex-1 min-w-0">
+              <SkeletonBlock class="w-20 h-20 sm:w-24 sm:h-24 rounded-sm flex-shrink-0" />
+              <div class="space-y-3 flex-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <SkeletonBlock class="h-5 w-20 rounded-none" />
+                  <SkeletonBlock class="h-4 w-40" />
+                </div>
+                <SkeletonBlock class="h-6 w-56" />
+                <div class="flex flex-wrap items-center gap-3 pt-0.5">
+                  <SkeletonBlock class="h-3.5 w-28" />
+                  <SkeletonBlock class="h-3.5 w-24" />
+                  <SkeletonBlock class="h-3.5 w-24" />
+                </div>
               </div>
             </div>
-            <div class="flex md:flex-col items-center md:items-end justify-between gap-3.5 pt-4 md:pt-0 border-t md:border-t-0 border-ivory/10 flex-shrink-0">
+            <div class="flex md:flex-col items-center md:items-end justify-between gap-3.5 pt-4 md:pt-0 border-t md:border-t-0 border-white/10 flex-shrink-0">
               <div class="md:text-right space-y-1.5">
                 <SkeletonBlock class="h-2.5 w-20 md:ml-auto" />
                 <SkeletonBlock class="h-6 w-24 md:ml-auto" />
               </div>
-              <SkeletonBlock class="h-9 w-40" />
+              <SkeletonBlock class="h-9 w-40 rounded-sm" />
             </div>
           </div>
         </div>
 
         <div
           v-else-if="bookings.length === 0"
-          class="py-20 sm:py-24 px-6 bg-obsidian-900/40 border border-ivory/10 rounded-sm flex flex-col items-center justify-center text-center"
+          class="py-20 sm:py-24 px-6 bg-white/[0.03] border border-white/15 rounded-sm flex flex-col items-center justify-center text-center"
         >
-          <div class="w-12 h-12 rounded-none border border-ivory/15 bg-obsidian-950/70 flex items-center justify-center text-brass-300/80 mb-5">
+          <div class="w-12 h-12 rounded-sm border border-white/20 bg-white/[0.05] flex items-center justify-center text-white/80 mb-5">
             <CalendarX class="w-5 h-5" />
           </div>
           <h2 class="font-bacasime text-2xl sm:text-3xl text-white tracking-[0.04em]">
             {{ statusFilter === 'all' ? 'No Reservations Yet' : 'No Matching Bookings' }}
           </h2>
-          <p class="mt-2 font-alegreya text-base text-ivory/60 max-w-md leading-relaxed">
+          <p class="mt-2 font-alegreya text-[15px] text-white/70 max-w-md leading-relaxed">
             {{ statusFilter === 'all'
               ? 'Reserve a table ahead of your evening to secure your preferred dining room and dry-aged cuts.'
               : 'There are currently no reservations listed under this status.' }}
@@ -345,7 +355,7 @@ const voidReasonText = (booking) => {
             v-if="statusFilter === 'all'"
             type="button"
             @click="emit('open-reserve')"
-            class="lux-btn mt-7 px-7 py-3 bg-ivory/95 text-obsidian-950 border border-ivory/95 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300"
+            class="lux-btn mt-7 px-7 py-3 rounded-sm bg-white text-obsidian-950 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200"
           >
             Make Your First Reservation
           </button>
@@ -357,65 +367,79 @@ const voidReasonText = (booking) => {
             <article
               v-for="b in bookings"
               :key="b.id"
-              class="lux-card-hover bg-obsidian-900/55 border border-ivory/10 rounded-sm p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6"
+              class="lux-card-hover bg-white/[0.04] border border-white/15 hover:border-white/30 hover:bg-white/[0.06] rounded-sm p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors"
             >
-              <div class="space-y-2.5 min-w-0">
-                <div class="flex flex-wrap items-center gap-2.5">
-                  <span class="font-mono text-sm font-semibold tracking-wider text-white">
-                    {{ b.reservation_code }}
-                  </span>
-                  <span
-                    class="px-2.5 py-0.5 rounded-sm text-[10px] font-sans uppercase tracking-[0.16em] border"
-                    :class="phaseClass(b)"
+              <div class="flex items-start sm:items-center gap-4 sm:gap-5 min-w-0">
+                <!-- Dining Zone Preview Thumbnail -->
+                <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-sm overflow-hidden bg-obsidian-900 border border-white/20 flex-shrink-0">
+                  <img
+                    :src="getAreaPreviewImage(b.dining_area)"
+                    :alt="b.dining_area"
+                    loading="lazy"
+                    decoding="async"
+                    class="w-full h-full object-cover object-center"
+                  />
+                </div>
+
+                <div class="space-y-2 min-w-0 flex-1">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span
+                      class="font-sans text-[11px] font-semibold uppercase tracking-[0.16em]"
+                      :class="phaseClass(b)"
+                    >
+                      {{ phaseLabel(b) }}
+                    </span>
+                    <span class="text-white/30">·</span>
+                    <span class="font-mono text-xs sm:text-[13px] font-medium tracking-wider text-white/90">
+                      {{ b.reservation_code }}
+                    </span>
+                    <span v-if="b.payments?.[0]?.payment_reference_no" class="font-mono text-xs text-white/55">
+                      · {{ b.payments[0].payment_reference_no }}
+                    </span>
+                  </div>
+
+                  <h2 class="font-bacasime text-xl sm:text-2xl text-white tracking-[0.02em] leading-snug">
+                    {{ b.dining_area }}
+                  </h2>
+
+                  <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 font-sans text-xs sm:text-[13px] text-white/80">
+                    <span v-if="b.attendee_name" class="inline-flex items-center gap-1.5 text-white font-medium">
+                      <User class="w-3.5 h-3.5 text-white/60" />
+                      <span>{{ b.attendee_name }}</span>
+                    </span>
+                    <span v-if="b.attendee_name" class="text-white/35">·</span>
+                    <span class="tabular-nums">{{ b.reservation_date }}</span>
+                    <span class="text-white/35">·</span>
+                    <span class="tabular-nums">{{ b.time_slot }} ({{ b.duration_minutes }} min)</span>
+                    <span class="text-white/35">·</span>
+                    <span>{{ b.guest_count }} {{ b.guest_count === 1 ? 'Guest' : 'Guests' }}</span>
+                    <template v-if="b.status === 'confirmed'">
+                      <span class="text-white/35">·</span>
+                      <span>Table <strong class="text-white font-semibold">{{ b.assigned_table }}</strong></span>
+                    </template>
+                  </div>
+
+                  <div v-if="b.preordered_items?.length" class="flex items-start gap-2 font-sans text-xs text-white/70 pt-0.5">
+                    <UtensilsCrossed class="w-3.5 h-3.5 text-white/55 flex-shrink-0 mt-0.5" />
+                    <span class="line-clamp-1">{{ formatPreorders(b) }}</span>
+                  </div>
+
+                  <div
+                    v-if="voidReasonText(b)"
+                    class="mt-2 px-3.5 py-2.5 bg-rose-500/15 border border-rose-400/40 rounded-sm text-xs font-sans text-rose-100 inline-flex items-start gap-2"
                   >
-                    {{ phaseLabel(b) }}
-                  </span>
-                  <span v-if="b.payments?.[0]?.payment_reference_no" class="font-mono text-[11px] text-ivory/50">
-                    {{ b.payments[0].payment_reference_no }}
-                  </span>
-                </div>
-
-                <div class="font-bacasime text-xl sm:text-2xl text-ivory tracking-[0.02em] leading-snug">
-                  {{ b.dining_area }}
-                </div>
-
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 font-alegreya text-sm sm:text-[15px] text-ivory/70">
-                  <span v-if="b.attendee_name" class="inline-flex items-center gap-1.5 text-ivory/85">
-                    <User class="w-3.5 h-3.5 text-brass-300/80" />
-                    <span>{{ b.attendee_name }}</span>
-                  </span>
-                  <span v-if="b.attendee_name" class="text-ivory/30">·</span>
-                  <span>{{ b.reservation_date }}</span>
-                  <span class="text-ivory/30">·</span>
-                  <span>{{ b.time_slot }} · {{ b.duration_minutes }} min</span>
-                  <span class="text-ivory/30">·</span>
-                  <span>{{ b.guest_count }} {{ b.guest_count === 1 ? 'Guest' : 'Guests' }}</span>
-                  <template v-if="b.status === 'confirmed'">
-                    <span class="text-ivory/30">·</span>
-                    <span>Table <strong class="text-ivory font-medium">{{ b.assigned_table }}</strong></span>
-                  </template>
-                </div>
-
-                <div v-if="b.preordered_items?.length" class="flex items-start gap-2 font-alegreya text-sm text-ivory/60 pt-0.5">
-                  <UtensilsCrossed class="w-3.5 h-3.5 text-brass-300/80 flex-shrink-0 mt-1" />
-                  <span class="truncate">{{ formatPreorders(b) }}</span>
-                </div>
-
-                <div
-                  v-if="voidReasonText(b)"
-                  class="mt-2 px-3.5 py-2.5 bg-rose-950/30 border border-rose-500/30 rounded-sm text-xs font-alegreya text-rose-200 inline-flex items-start gap-2"
-                >
-                  <AlertCircle class="w-3.5 h-3.5 text-rose-300 flex-shrink-0 mt-0.5" />
-                  <span><strong>Void Reason:</strong> {{ voidReasonText(b) }}</span>
+                    <AlertCircle class="w-3.5 h-3.5 text-rose-300 flex-shrink-0 mt-0.5" />
+                    <span><strong>Void Reason:</strong> {{ voidReasonText(b) }}</span>
+                  </div>
                 </div>
               </div>
 
-              <div class="flex md:flex-col items-center md:items-end justify-between gap-4 pt-4 md:pt-0 border-t md:border-t-0 border-ivory/10 flex-shrink-0">
+              <div class="flex md:flex-col items-center md:items-end justify-between gap-4 pt-4 md:pt-0 border-t md:border-t-0 border-white/15 flex-shrink-0">
                 <div class="md:text-right">
-                  <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/45">
+                  <div class="text-[10px] font-sans uppercase tracking-[0.2em] text-white/60">
                     {{ b.status === 'cancelled' ? 'Refunded Amount' : 'Total Paid' }}
                   </div>
-                  <div class="font-alegreya text-xl sm:text-2xl text-ivory tabular-nums mt-0.5">
+                  <div class="font-sans text-2xl font-semibold text-white tabular-nums mt-0.5">
                     ₱{{ Number(b.total_amount || 0).toLocaleString() }}
                   </div>
                 </div>
@@ -425,7 +449,7 @@ const voidReasonText = (booking) => {
                   :disabled="loadingReceipt === b.reservation_code"
                   :aria-busy="loadingReceipt === b.reservation_code"
                   @click="emit('view-receipt', b)"
-                  class="lux-btn min-w-[168px] justify-center px-4 py-2 border border-ivory/25 text-ivory/85 font-sans text-[10px] uppercase tracking-[0.18em] hover:border-ivory/70 hover:text-ivory inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-55"
+                  class="lux-btn min-w-[172px] justify-center px-4 py-2.5 rounded-sm border border-white/25 bg-white/[0.05] text-white font-sans text-[10px] font-semibold uppercase tracking-[0.18em] hover:bg-white hover:text-obsidian-950 hover:border-white inline-flex items-center gap-2 whitespace-nowrap disabled:opacity-55 transition-colors"
                 >
                   <Loader2 v-if="loadingReceipt === b.reservation_code" class="w-3.5 h-3.5 animate-spin" />
                   <Receipt v-else class="w-3.5 h-3.5" />
@@ -436,8 +460,8 @@ const voidReasonText = (booking) => {
           </div>
 
           <!-- Pagination (5 per page) -->
-          <div v-if="totalPages > 1" class="pt-4 border-t border-ivory/10 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <span class="font-alegreya text-sm text-ivory/55">
+          <div v-if="totalPages > 1" class="pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <span class="font-sans text-xs text-white/65">
               Page {{ currentPage }} of {{ totalPages }}
             </span>
             <div class="flex items-center gap-1.5">
@@ -445,7 +469,7 @@ const voidReasonText = (booking) => {
                 type="button"
                 @click="goToPage(currentPage - 1)"
                 :disabled="currentPage === 1"
-                class="px-3.5 py-1.5 border border-ivory/15 bg-obsidian-900/60 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/65 hover:text-ivory hover:border-ivory/45 disabled:opacity-35 transition-colors"
+                class="px-3.5 py-1.5 rounded-sm border border-white/20 bg-white/[0.04] font-sans text-[10px] uppercase tracking-[0.18em] text-white/80 hover:text-white hover:border-white/50 disabled:opacity-35 transition-colors"
               >
                 Prev
               </button>
@@ -454,10 +478,10 @@ const voidReasonText = (booking) => {
                 :key="page"
                 type="button"
                 @click="goToPage(page)"
-                class="w-8 h-8 border font-mono text-xs transition-colors"
+                class="w-8 h-8 rounded-sm border font-mono text-xs transition-colors"
                 :class="page === currentPage
-                  ? 'bg-ivory/95 text-obsidian-950 border-ivory/95 font-semibold'
-                  : 'bg-obsidian-900/60 border-ivory/15 text-ivory/65 hover:text-ivory hover:border-ivory/45'"
+                  ? 'bg-white text-obsidian-950 border-white font-semibold'
+                  : 'bg-white/[0.04] border-white/20 text-white/75 hover:text-white hover:border-white/50'"
               >
                 {{ page }}
               </button>
@@ -465,7 +489,7 @@ const voidReasonText = (booking) => {
                 type="button"
                 @click="goToPage(currentPage + 1)"
                 :disabled="currentPage === totalPages"
-                class="px-3.5 py-1.5 border border-ivory/15 bg-obsidian-900/60 font-sans text-[10px] uppercase tracking-[0.18em] text-ivory/65 hover:text-ivory hover:border-ivory/45 disabled:opacity-35 transition-colors"
+                class="px-3.5 py-1.5 rounded-sm border border-white/20 bg-white/[0.04] font-sans text-[10px] uppercase tracking-[0.18em] text-white/80 hover:text-white hover:border-white/50 disabled:opacity-35 transition-colors"
               >
                 Next
               </button>

@@ -255,8 +255,8 @@ const goToAbout = () => {
             </span>
           </div>
 
-          <p class="font-alegreya text-base sm:text-lg lg:text-[1.18rem] text-ivory/90 leading-[1.68] max-w-lg">
-            Founded by <strong class="font-semibold text-ivory">Roderick Roxas Orfella Jr.</strong>, Roderick’s Steakhouse is built around a passion for great steaks and exceptional dining. We take pride in serving carefully selected USDA Prime cuts, dry-aged for up to 45 days in our custom Himalayan salt chambers to bring out their rich flavor and tenderness. Paired with fresh seasonal selections and a thoughtfully curated wine collection, every visit is made to be a dining experience worth remembering.
+          <p class="font-alegreya text-base sm:text-lg lg:text-[1.18rem] text-ivory/90 leading-[1.68] max-w-lg text-justify">
+            Founded by <strong class="font-semibold text-ivory">Roderick Roxas Orfella Jr.</strong>, Roderick’s Steakhouse grew from a love of fine steaks and the pleasure of dining well. We take pride in what we serve, from the care we put into choosing each cut to the way we prepare it to your liking. Fresh seasonal sides and wines chosen to complement the steaks complete the meal. We want you to feel welcome from the moment you take your seat, with every reason to linger over the last glass.
           </p>
 
           <!-- Minimal Signature -->

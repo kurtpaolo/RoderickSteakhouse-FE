@@ -104,37 +104,45 @@ const router = createRouter({
 })
 
 router.beforeEach(async (to) => {
+  const { authToken, isAuthenticated, isStaffOrAdmin, role, fetchMe, syncSessionFromStorage } = useAuth()
+
+  // Always read the latest browser session before checking route permissions
+  syncSessionFromStorage()
+
+  // Hydrate the verified user role first if a token exists without a loaded profile
+  if (authToken.value && !isAuthenticated.value) {
+    await fetchMe(true)
+  }
+
+  // Staff/Admin do not use customer booking history; send them straight to their console
+  if (to.name === 'my-bookings' && isAuthenticated.value && isStaffOrAdmin.value) {
+    return { path: role.value === 'staff' ? '/admin/inventory' : '/admin/bookings', replace: true }
+  }
+
   if (!to.meta.isAdminArea) {
     return true
   }
 
-  const { isAuthenticated, isStaffOrAdmin, role, fetchMe, logout } = useAuth()
-
-  // Auto-logout any active customer session immediately when entering admin routes
+  // Keep signed-in customers out of /admin and /admin/* without logging them out
   if (isAuthenticated.value && !isStaffOrAdmin.value) {
-    await logout()
-    if (to.path === '/admin/login' || to.meta.requiresAdmin) {
-      return { path: '/' }
-    }
+    return { path: '/', replace: true }
   }
 
-  // Only block navigation on /admin if there is no valid local staff/admin session yet
-  if (localStorage.getItem('auth_token')) {
-    if (isAuthenticated.value && isStaffOrAdmin.value) {
-      fetchMe().catch(() => {})
-    } else {
-      await fetchMe()
-    }
+  // Refresh active staff/admin profile in the background so role or status changes stay current
+  if (authToken.value && isAuthenticated.value && isStaffOrAdmin.value) {
+    fetchMe().catch(() => {})
   }
 
-  if (role.value === 'staff' && ['admin-bookings', 'admin-tables', 'admin-audit-logs'].includes(to.name)) return '/admin/inventory'
+  if (role.value === 'staff' && ['admin-bookings', 'admin-tables', 'admin-audit-logs'].includes(to.name)) {
+    return { path: '/admin/inventory', replace: true }
+  }
 
   if (to.meta.requiresAdmin && (!isAuthenticated.value || !isStaffOrAdmin.value)) {
-    return { path: '/admin/login' }
+    return { path: '/admin/login', replace: true }
   }
 
   if (to.path === '/admin/login' && isAuthenticated.value && isStaffOrAdmin.value) {
-    return { path: '/admin/bookings' }
+    return { path: role.value === 'staff' ? '/admin/inventory' : '/admin/bookings', replace: true }
   }
 
   return true

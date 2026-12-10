@@ -21,7 +21,7 @@ const emit = defineEmits(['open-reserve', 'open-auth'])
             </span>
           </div>
           <p class="font-alegreya text-sm text-ivory/70 leading-relaxed max-w-md">
-            Founded by <strong class="font-medium text-ivory">Roderick Roxas Orfella Jr.</strong> — USDA Prime cuts dry-aged up to 45 days in custom Himalayan salt chambers and broiled over white oak coals.
+            Founded by <strong class="font-medium text-ivory">Roderick Roxas Orfella Jr.</strong> — A good steak dinner gives people reason to sit a little longer. Trust us your night, we don't dissappoint.
           </p>
         </div>
 
@@ -45,7 +45,7 @@ const emit = defineEmits(['open-reserve', 'open-auth'])
             Reservations
           </h4>
           <p class="font-alegreya text-sm text-ivory/65 leading-snug">
-            Reserve online &amp; pre-select dry-aged cuts ahead of your seating.
+            Let us prepare the best for you.
           </p>
           <div class="flex flex-wrap lg:justify-end gap-2.5 pt-0.5">
             <button

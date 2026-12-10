@@ -374,6 +374,15 @@ const selectedArea = computed(() => {
   return diningAreas.value.find(a => a.id === selectedAreaId.value) || null
 })
 
+const getAreaPreviewImage = (area) => {
+  const name = String(area?.name || '').toLowerCase()
+  if (name.includes('wine') || name.includes('cellar')) return '/wine-cellar.jpg'
+  if (name.includes('skyline') || name.includes('mezzanine') || name.includes('terrace')) return '/skyline.jpg'
+  if (name.includes('chef')) return '/chef-experience.jpg'
+  if (name.includes('dining') || name.includes('hall') || name.includes('main')) return '/dining-hall.jpg'
+  return '/dining-hall.jpg'
+}
+
 const isGuestCountSupported = (count, area = selectedArea.value) => {
   if (!area) return true
   if (!area.active_tables_count) return false
@@ -766,61 +775,67 @@ const resetBooking = () => {
 
 <template>
   <div class="min-h-screen bg-obsidian-950 text-ivory pb-24">
-    <section class="max-w-[1440px] mx-auto px-5 sm:px-10 lg:px-14 pt-8 sm:pt-10">
+    <section class="max-w-[1440px] mx-auto px-6 sm:px-10 lg:px-16 pt-8 sm:pt-10">
       <!-- Editorial Header & Step Strip -->
-      <div class="mb-7 flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-ivory/10">
+      <div class="mb-8 flex flex-wrap items-end justify-between gap-4 pb-5 border-b border-white/15">
         <div>
-          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-ivory/50">Table Reservation</p>
-          <h1 class="font-bacasime text-2xl sm:text-3xl tracking-[0.14em] text-ivory uppercase leading-none mt-1.5">
+          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-white/70">Table Reservation</p>
+          <h1 class="font-bacasime text-3xl sm:text-4xl tracking-[0.06em] text-white leading-none mt-2">
             Reserve Your Table
           </h1>
         </div>
-        <div v-if="isAuthenticated && !isStaffOrAdmin" class="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-[10px] font-sans uppercase tracking-[0.2em]">
-          <span class="transition-colors duration-200" :class="currentStep >= 1 ? 'text-ivory font-semibold' : 'text-ivory/35'">1. Table</span>
-          <span class="text-ivory/25">/</span>
-          <span class="transition-colors duration-200" :class="currentStep >= 2 ? 'text-ivory font-semibold' : 'text-ivory/35'">2. Food (Optional)</span>
-          <span class="text-ivory/25">/</span>
-          <span class="transition-colors duration-200" :class="currentStep >= 3 ? 'text-ivory font-semibold' : 'text-ivory/35'">3. Payment</span>
-          <span class="text-ivory/25">/</span>
-          <span class="transition-colors duration-200" :class="currentStep === 4 ? 'text-brass-300 font-semibold' : 'text-ivory/35'">4. Confirmation</span>
+        <div v-if="isAuthenticated && !isStaffOrAdmin" class="flex flex-wrap items-center gap-2.5 sm:gap-3.5 text-[11px] font-sans uppercase tracking-[0.18em]">
+          <span class="transition-colors duration-200" :class="currentStep >= 1 ? 'text-white font-semibold' : 'text-white/40'">1. Table</span>
+          <span class="text-white/30">/</span>
+          <span class="transition-colors duration-200" :class="currentStep >= 2 ? 'text-white font-semibold' : 'text-white/40'">2. Food (Optional)</span>
+          <span class="text-white/30">/</span>
+          <span class="transition-colors duration-200" :class="currentStep >= 3 ? 'text-white font-semibold' : 'text-white/40'">3. Payment</span>
+          <span class="text-white/30">/</span>
+          <span class="transition-colors duration-200" :class="currentStep === 4 ? 'text-brass-200 font-semibold' : 'text-white/40'">4. Confirmation</span>
         </div>
       </div>
+
       <Transition name="alert-slide">
-        <div v-if="errorMessage" role="alert" class="mb-6 p-3.5 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs">
+        <div v-if="errorMessage" role="alert" class="mb-6 p-4 rounded-sm bg-rose-950/60 border border-rose-400/45 text-rose-100 text-xs sm:text-sm">
           {{ errorMessage }}
         </div>
       </Transition>
 
       <!-- Sign-in Required Gate before Onboarding -->
-      <div v-if="isStaffOrAdmin" role="dialog" aria-modal="true" aria-labelledby="customer-account-title" class="max-w-lg mx-auto my-10 border border-ivory/20 bg-obsidian-900 p-7 sm:p-9 space-y-5">
-        <h2 id="customer-account-title" class="font-bacasime text-2xl text-ivory">A customer account is required</h2>
-        <p class="font-alegreya text-base text-ivory/75">You're currently signed in with {{ role === 'admin' ? 'an admin' : 'a staff' }} account. Sign in with a customer account to reserve a table.</p>
-        <div class="flex gap-3">
-          <button type="button" @click="router.push('/')" class="flex-1 min-h-11 border border-ivory/30 px-4 py-3 text-sm hover:border-ivory/70">Back</button>
-          <button type="button" :disabled="isSigningOut" @click="logout()" class="flex-1 min-h-11 bg-ivory text-obsidian-950 px-4 py-3 text-sm hover:bg-brass-300 inline-flex items-center justify-center gap-2 disabled:opacity-50" :aria-busy="isSigningOut">
+      <div v-if="isStaffOrAdmin" role="dialog" aria-modal="true" aria-labelledby="customer-account-title" class="max-w-lg mx-auto my-10 rounded-sm border border-white/20 bg-white/[0.04] p-7 sm:p-9 space-y-5">
+        <h2 id="customer-account-title" class="font-bacasime text-2xl text-white">A customer account is required</h2>
+        <p class="font-alegreya text-base text-white/80 leading-relaxed">
+          You're currently signed in with {{ role === 'admin' ? 'an admin' : 'a staff' }} account. Sign in with a customer account to reserve a table.
+        </p>
+        <div class="flex gap-3 pt-1">
+          <button type="button" @click="router.push('/')" class="flex-1 min-h-11 rounded-sm border border-white/25 bg-white/[0.04] text-white px-4 py-3 text-xs uppercase tracking-[0.18em] font-sans hover:border-white/60 transition-colors">
+            Back
+          </button>
+          <button type="button" :disabled="isSigningOut" @click="logout()" class="flex-1 min-h-11 rounded-sm bg-white text-obsidian-950 px-4 py-3 text-xs uppercase tracking-[0.18em] font-sans font-semibold hover:bg-brass-200 inline-flex items-center justify-center gap-2 disabled:opacity-50 transition-colors" :aria-busy="isSigningOut">
             <Loader2 v-if="isSigningOut" class="w-4 h-4 animate-spin" />
             <span>{{ isSigningOut ? 'Signing out...' : 'Sign Out' }}</span>
           </button>
         </div>
       </div>
-      <div v-else-if="!isAuthenticated" class="max-w-lg mx-auto my-8 bg-obsidian-900 border border-ivory/15 shadow-2xl overflow-hidden">
-        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
+
+      <div v-else-if="!isAuthenticated" class="max-w-lg mx-auto my-8 rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
         <div class="p-8 sm:p-10 text-center space-y-5">
-          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-ivory/50">Patron Access</p>
-          <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.12em] uppercase text-ivory">Sign In or Create an Account</h2>
-          <p class="font-alegreya text-sm text-ivory/65 leading-relaxed">
-            Please sign in or register first so your table reservation and digital receipt are linked to your account.
+          <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-white/65">Table Reservations</p>
+          <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.06em] text-white">Sign In or Create an Account</h2>
+          <p class="font-alegreya text-[15px] text-white/75 leading-relaxed">
+            Sign in to your account or create one to reserve your table and enjoy a memorable dining experience with us.
           </p>
           <div class="pt-2 flex flex-wrap justify-center gap-3">
             <button
               @click="emit('open-auth')"
-              class="lux-btn px-6 py-3 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] font-semibold tracking-[0.22em] uppercase hover:bg-brass-300 hover:border-brass-300"
+              class="lux-btn px-6 py-3 rounded-sm bg-white text-obsidian-950 font-sans text-[11px] font-semibold tracking-[0.22em] uppercase hover:bg-brass-200"
             >
               Sign In / Register
             </button>
             <button
               @click="router.push('/menu')"
-              class="lux-btn px-5 py-3 border border-ivory/25 text-ivory/80 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/65 hover:text-ivory"
+              class="lux-btn px-5 py-3 rounded-sm border border-white/25 bg-white/[0.04] text-white font-sans text-[10px] uppercase tracking-[0.2em] hover:border-white/65"
             >
               Browse Menu
             </button>
@@ -828,39 +843,39 @@ const resetBooking = () => {
         </div>
       </div>
 
-      <!-- Step 4: Confirmation (Calm 3-beat delight moment) -->
-      <div v-else-if="currentStep === 4" class="max-w-xl mx-auto my-6 bg-obsidian-900 border border-ivory/15 shadow-2xl overflow-hidden">
-        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
+      <!-- Step 4: Confirmation -->
+      <div v-else-if="currentStep === 4" class="max-w-xl mx-auto my-6 rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
         <div class="p-8 sm:p-10 text-center space-y-5">
-          <div class="confirm-badge-enter w-14 h-14 mx-auto bg-emerald-500/10 border border-emerald-500/35 flex items-center justify-center text-emerald-300">
+          <div class="confirm-badge-enter w-14 h-14 mx-auto rounded-none bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center text-emerald-300">
             <CheckCircle2 class="w-7 h-7" />
           </div>
           <div class="confirm-title-enter">
             <p class="text-[10px] font-sans uppercase tracking-[0.28em] text-emerald-300">Payment Approved</p>
-            <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.12em] uppercase text-ivory mt-1.5">Reservation Confirmed</h2>
-            <p v-if="createdBooking" class="font-mono text-sm text-brass-300 mt-2">
-              Booking Code: {{ createdBooking.reservation_code }}
+            <h2 class="font-bacasime text-2xl sm:text-3xl tracking-[0.08em] uppercase text-white mt-1.5">Reservation Confirmed</h2>
+            <p v-if="createdBooking" class="font-mono text-sm text-white/85 mt-2">
+              Booking Code: <span class="text-white font-semibold">{{ createdBooking.reservation_code }}</span>
             </p>
           </div>
-          <div v-if="createdBooking" class="confirm-card-enter bg-obsidian-950 border border-ivory/15 p-4 text-left text-xs space-y-2">
+          <div v-if="createdBooking" class="confirm-card-enter rounded-sm bg-white/[0.04] border border-white/15 p-4 text-left text-xs sm:text-[13px] space-y-2.5">
             <div class="flex justify-between gap-3">
-              <span class="text-ivory/50">Attending Guest</span>
-              <span class="text-ivory font-medium text-right">{{ createdBooking.attendee_name || createdBooking.customer?.name }}</span>
+              <span class="text-white/65">Attending Guest</span>
+              <span class="text-white font-medium text-right">{{ createdBooking.attendee_name || createdBooking.customer?.name }}</span>
             </div>
             <div class="flex justify-between gap-3">
-              <span class="text-ivory/50">Assigned Table</span>
+              <span class="text-white/65">Assigned Table</span>
               <span class="font-mono text-emerald-300 text-right">{{ createdBooking.assigned_table }} • {{ createdBooking.dining_area }}</span>
             </div>
             <div v-if="createdBooking.payments?.[0]?.receipt_number" class="flex justify-between gap-3">
-              <span class="text-ivory/50">Receipt No.</span>
-              <span class="font-mono text-ivory text-right">{{ createdBooking.payments[0].receipt_number }}</span>
+              <span class="text-white/65">Receipt No.</span>
+              <span class="font-mono text-white text-right">{{ createdBooking.payments[0].receipt_number }}</span>
             </div>
             <div v-if="createdBooking.payments?.[0]?.payment_reference_no" class="flex justify-between gap-3">
-              <span class="text-ivory/50">Payment Ref.</span>
-              <span class="font-mono text-brass-300 text-right">{{ createdBooking.payments[0].payment_reference_no }}</span>
+              <span class="text-white/65">Payment Ref.</span>
+              <span class="font-mono text-white/90 text-right">{{ createdBooking.payments[0].payment_reference_no }}</span>
             </div>
           </div>
-          <p class="confirm-card-enter font-alegreya text-sm text-ivory/65 leading-relaxed">
+          <p class="confirm-card-enter font-alegreya text-[15px] text-white/75 leading-relaxed">
             Your simulated card payment was accepted and your table is instantly reserved. Present your booking code or digital receipt upon arrival.
           </p>
           <div class="confirm-card-enter pt-3 flex flex-wrap justify-center gap-3">
@@ -870,7 +885,7 @@ const resetBooking = () => {
               :disabled="loadingReceipt === createdBooking.reservation_code"
               :aria-busy="loadingReceipt === createdBooking.reservation_code"
               @click="emit('view-receipt', createdBooking)"
-              class="lux-btn min-w-[180px] justify-center px-5 py-2.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 inline-flex items-center gap-2 disabled:opacity-55"
+              class="lux-btn min-w-[180px] justify-center px-5 py-2.5 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200 inline-flex items-center gap-2 disabled:opacity-55"
             >
               <Loader2 v-if="loadingReceipt === createdBooking.reservation_code" class="w-3.5 h-3.5 animate-spin" />
               <Receipt v-else class="w-3.5 h-3.5" />
@@ -879,14 +894,14 @@ const resetBooking = () => {
             <button
               type="button"
               @click="emit('view-bookings')"
-              class="lux-btn px-5 py-2.5 border border-ivory/35 text-ivory font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:border-ivory/80"
+              class="lux-btn px-5 py-2.5 rounded-sm border border-white/30 bg-white/[0.04] text-white font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:border-white/75"
             >
               View My Bookings
             </button>
             <button
               type="button"
               @click="resetBooking"
-              class="lux-btn px-5 py-2.5 border border-ivory/20 text-ivory/75 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/55 hover:text-ivory"
+              class="lux-btn px-5 py-2.5 rounded-sm border border-white/20 text-white/80 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-white/55 hover:text-white"
             >
               Book Another Table
             </button>
@@ -896,32 +911,37 @@ const resetBooking = () => {
 
       <!-- Steps 1, 2, 3 -->
       <div v-else class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start" :aria-busy="isLoadingInit">
-        <div ref="formContainerRef" class="lg:col-span-8 p-6 sm:p-8 bg-obsidian-900 border border-ivory/15 shadow-2xl overflow-hidden">
+        <div ref="formContainerRef" class="lg:col-span-8 p-6 sm:p-8 rounded-sm bg-white/[0.03] border border-white/15 shadow-2xl overflow-hidden">
           <Transition :name="stepDirection === 'forward' ? 'step-forward' : 'step-back'" mode="out-in">
           <!-- STEP 1: Table, Dining Date, Guest Count & Time Slot -->
-          <div v-if="currentStep === 1" key="step-1" class="space-y-6">
-            <div class="pb-4 border-b border-ivory/10">
-              <h2 class="font-bacasime text-xl sm:text-2xl tracking-[0.1em] uppercase text-ivory">Choose Your Table &amp; Schedule</h2>
-              <p class="font-alegreya text-sm text-ivory/60 mt-1">Choose a dining zone, a date from tomorrow onward, and your party size. Dates follow Philippine time.</p>
+          <div v-if="currentStep === 1" key="step-1" class="space-y-7">
+            <div class="pb-4 border-b border-white/15">
+              <h2 class="font-bacasime text-2xl sm:text-[1.65rem] tracking-[0.06em] text-white leading-tight">
+                Choose Your Table &amp; Schedule
+              </h2>
+              <p class="font-alegreya text-[15px] text-white/75 mt-1.5">
+                Choose a dining zone, a date from tomorrow onward, and your party size. Dates follow Philippine time.
+              </p>
             </div>
 
+            <!-- Dining Zone Cards with Small Preview Pictures -->
             <div data-field="dining_area_id" :data-error="Boolean(fieldErrors.dining_area_id)" class="scroll-mt-28">
-              <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-2.5">
+              <label class="block text-[11px] font-sans uppercase tracking-[0.2em] text-white/80 mb-3">
                 Dining Zone
               </label>
-              <div v-if="isLoadingInit && !diningAreas.length" role="status" aria-label="Loading dining zones" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div v-for="n in 4" :key="`zone-skel-${n}`" class="px-4 py-3.5 bg-obsidian-950 border border-ivory/10 space-y-2.5">
-                  <SkeletonBlock class="h-4 w-36" />
-                  <div class="flex items-center justify-between gap-2">
+              <div v-if="isLoadingInit && !diningAreas.length" role="status" aria-label="Loading dining zones" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                <div v-for="n in 4" :key="`zone-skel-${n}`" class="p-3.5 rounded-sm bg-obsidian-950/80 border border-white/15 flex items-center gap-3.5">
+                  <SkeletonBlock class="w-20 h-20 sm:w-24 sm:h-24 rounded-sm flex-shrink-0" />
+                  <div class="flex-1 space-y-2.5">
+                    <SkeletonBlock class="h-4 w-36" />
                     <SkeletonBlock class="h-3 w-28" />
-                    <SkeletonBlock class="h-3 w-20" />
                   </div>
                 </div>
               </div>
               <div
                 v-else
-                class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 transition-colors"
-                :class="fieldErrors.dining_area_id ? 'p-2 -m-2 border border-rose-500/70 bg-rose-950/15' : ''"
+                class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 transition-colors"
+                :class="fieldErrors.dining_area_id ? 'p-2.5 -m-2.5 rounded-sm border border-rose-500/70 bg-rose-950/15' : ''"
               >
                 <button
                   v-for="area in diningAreas"
@@ -929,32 +949,49 @@ const resetBooking = () => {
                   type="button"
                   :disabled="!area.active_tables_count"
                   @click="selectDiningArea(area)"
-                  class="lux-btn text-left px-4 py-3 border disabled:opacity-40 disabled:cursor-not-allowed"
+                  class="group lux-btn text-left p-3 sm:p-3.5 rounded-sm border flex items-center gap-3.5 sm:gap-4 disabled:opacity-40 disabled:cursor-not-allowed transition-all"
                   :class="selectedAreaId === area.id
-                    ? 'bg-ivory/10 border-brass-300'
+                    ? 'bg-white/[0.1] border-white ring-1 ring-white/40'
                     : fieldErrors.dining_area_id
-                      ? 'bg-obsidian-950 border-rose-500/40 hover:border-ivory/40'
-                      : 'bg-obsidian-950 border-ivory/15 hover:border-ivory/40'"
+                      ? 'bg-obsidian-950/80 border-rose-500/50 hover:border-white/50'
+                      : 'bg-obsidian-950/80 border-white/15 hover:bg-white/[0.05] hover:border-white/45'"
                 >
-                  <div class="font-alegreya text-[16px] text-ivory leading-tight truncate">
-                    {{ area.name }}
+                  <!-- Small Table Preview Photo -->
+                  <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-sm overflow-hidden bg-obsidian-900 border border-white/20 flex-shrink-0">
+                    <img
+                      :src="getAreaPreviewImage(area)"
+                      :alt="area.name"
+                      loading="lazy"
+                      decoding="async"
+                      class="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-300"
+                    />
                   </div>
-                  <div class="mt-1.5 flex items-center justify-between gap-2 text-[11px] font-mono">
-                    <span class="text-brass-300 tabular-nums">
-                      ₱{{ Number(area.required_table_deposit).toLocaleString() }} table charge
-                    </span>
-                    <span :class="area.active_tables_count && area.max_capacity ? 'text-emerald-300' : 'text-ivory/40'">
-                      {{ area.active_tables_count && area.max_capacity ? `Max ${area.max_capacity} seats` : 'Unavailable' }}
-                    </span>
+
+                  <!-- Area Details -->
+                  <div class="min-w-0 flex-1 space-y-1.5">
+                    <div class="font-alegreya text-[17px] sm:text-[18px] text-white font-medium leading-snug">
+                      {{ area.name }}
+                    </div>
+                    <div class="font-mono text-xs text-white/90 tabular-nums">
+                      ₱{{ Number(area.required_table_deposit).toLocaleString() }} <span class="font-sans text-[11px] text-white/60">table charge</span>
+                    </div>
+                    <div
+                      class="inline-flex items-center gap-1.5 text-xs font-sans"
+                      :class="area.active_tables_count && area.max_capacity ? 'text-white/75' : 'text-rose-300/85'"
+                    >
+                      <Users class="w-3.5 h-3.5 flex-shrink-0" :class="area.active_tables_count && area.max_capacity ? 'text-white/55' : 'text-rose-300/75'" />
+                      <span>{{ area.active_tables_count && area.max_capacity ? `Max ${area.max_capacity} seats` : 'Unavailable' }}</span>
+                    </div>
                   </div>
                 </button>
               </div>
               <FormFieldMessage id="reserve-zone-msg" :error="fieldErrors.dining_area_id" />
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Dining Date & Guest Count -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-5">
               <div data-field="reservation_date" :data-error="Boolean(diningDateMessage)" class="scroll-mt-28">
-                <label for="dining-date" class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">
+                <label for="dining-date" class="block text-[11px] font-sans uppercase tracking-[0.2em] text-white/80 mb-2">
                   Dining Date
                 </label>
                 <input
@@ -966,13 +1003,13 @@ const resetBooking = () => {
                   :aria-describedby="diningDateMessage ? 'dining-date-error' : undefined"
                   @blur="onFieldBlur('reservation_date', step1Validators.reservation_date)"
                   @input="onFieldInput('reservation_date', step1Validators.reservation_date)"
-                  class="w-full bg-obsidian-950 border px-3 py-2.5 text-base sm:text-xs font-mono text-ivory focus:outline-none transition-colors"
-                  :class="diningDateMessage ? 'border-rose-500 focus:border-rose-400' : 'border-ivory/20 focus:border-ivory/70'"
+                  class="w-full rounded-sm bg-obsidian-950/90 border px-3.5 py-2.5 text-sm font-mono text-white [color-scheme:dark] focus:outline-none transition-colors"
+                  :class="diningDateMessage ? 'border-rose-500 focus:border-rose-400' : 'border-white/20 focus:border-white/75'"
                 />
                 <FormFieldMessage id="dining-date-error" :error="diningDateMessage" />
               </div>
               <div data-field="guest_count" :data-error="Boolean(fieldErrors.guest_count)">
-                <label for="reserve-guest-count" class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">
+                <label for="reserve-guest-count" class="block text-[11px] font-sans uppercase tracking-[0.2em] text-white/80 mb-2">
                   Guest Count
                 </label>
                 <LuxSelect
@@ -990,44 +1027,51 @@ const resetBooking = () => {
                     label: opt.disabled ? `${opt.label} (Unavailable)` : opt.label,
                     disabled: opt.disabled,
                   }))"
-                  trigger-class="py-2.5 text-base sm:text-xs"
+                  trigger-class="rounded-sm !px-3.5 !py-2.5 text-sm border-white/20"
                 />
                 <FormFieldMessage id="reserve-guest-count-msg" :error="fieldErrors.guest_count" />
               </div>
             </div>
 
+            <!-- Seating Time Slot -->
             <div data-field="time_slot" :data-error="Boolean(fieldErrors.time_slot)" class="scroll-mt-28">
-              <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-2">
+              <label class="block text-[11px] font-sans uppercase tracking-[0.2em] text-white/80 mb-2">
                 <span v-if="isCheckingSlots" role="status" class="sr-only">Checking availability</span>
                 Seating Time Slot
               </label>
               <div
-                v-if="dateIssue" role="status" class="p-3.5 border border-rose-500 bg-rose-950/25 text-xs text-rose-300">Choose a valid dining date above to see seating times.</div>
+                v-if="dateIssue" role="status" class="p-4 rounded-sm border border-rose-400/50 bg-rose-950/30 text-sm text-rose-200">
+                Choose a valid dining date above to see seating times.
+              </div>
               <div
                 v-else-if="!selectedAreaId"
-                class="p-3.5 bg-obsidian-950 border text-xs text-ivory/55"
-                :class="fieldErrors.time_slot ? 'border-rose-500/70' : 'border-ivory/15'"
+                class="p-4 rounded-sm bg-obsidian-950/80 border text-sm text-white/75"
+                :class="fieldErrors.time_slot ? 'border-rose-500/70' : 'border-white/15'"
               >
                 Select a dining zone above to check open seating slots.
               </div>
-              <div v-else-if="!guestCount" class="p-3.5 border border-ivory/15 text-xs text-ivory/70">Choose a guest count to see open seating times.</div>
-              <div v-else-if="isCheckingSlots" role="status" aria-label="Checking seating availability" class="flex flex-wrap gap-2">
+              <div v-else-if="!guestCount" class="p-4 rounded-sm bg-obsidian-950/80 border border-white/15 text-sm text-white/75">
+                Choose a guest count to see open seating times.
+              </div>
+              <div v-else-if="isCheckingSlots" role="status" aria-label="Checking seating availability" class="flex flex-wrap gap-2.5">
                 <div
                   v-for="n in 6"
                   :key="`slot-skel-${n}`"
-                  class="h-9 w-36 bg-obsidian-950 border border-ivory/10 px-3 flex items-center justify-center"
+                  class="h-10 w-36 rounded-sm bg-obsidian-950/80 border border-white/15 px-3 flex items-center justify-center"
                 >
                   <SkeletonBlock class="h-3 w-24" />
                 </div>
               </div>
-              <div v-else-if="slotError" class="text-[11px] text-rose-300 bg-rose-950/50 border border-rose-500/40 px-3 py-2">
+              <div v-else-if="slotError" class="text-xs sm:text-sm rounded-sm text-rose-200 bg-rose-950/50 border border-rose-400/45 px-4 py-3">
                 {{ slotError }}
               </div>
-              <p v-else-if="!availabilitySlots.some(slot => slot.is_available)" role="status" class="border border-rose-500/70 p-3 text-xs text-rose-300">No seating times are available. Choose another date or dining zone.</p>
+              <p v-else-if="!availabilitySlots.some(slot => slot.is_available)" role="status" class="rounded-sm border border-rose-400/60 bg-rose-950/25 p-4 text-sm text-rose-200">
+                No seating times are available. Choose another date or dining zone.
+              </p>
               <div
                 v-else
-                class="flex flex-wrap gap-2 transition-colors"
-                :class="fieldErrors.time_slot ? 'p-2 border border-rose-500/70 bg-rose-950/15' : ''"
+                class="flex flex-wrap gap-2.5 transition-colors"
+                :class="fieldErrors.time_slot ? 'p-2.5 rounded-sm border border-rose-500/70 bg-rose-950/15' : ''"
               >
                 <button
                   v-for="slot in availabilitySlots"
@@ -1035,10 +1079,10 @@ const resetBooking = () => {
                   :disabled="!slot.is_available"
                   @click="selectedSlot = slot.time_slot; clearFieldError('time_slot')"
                   type="button"
-                  class="lux-btn px-4 py-2 text-xs font-mono border disabled:opacity-35 disabled:cursor-not-allowed"
+                  class="lux-btn px-4 py-2.5 rounded-sm text-xs sm:text-[13px] font-mono border disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
                   :class="selectedSlot === slot.time_slot
-                    ? 'bg-ivory/90 text-obsidian-950 font-semibold border-ivory/90'
-                    : 'bg-obsidian-950 text-ivory/80 border-ivory/20 hover:border-ivory/60 hover:text-ivory'"
+                    ? 'bg-white text-obsidian-950 font-semibold border-white'
+                    : 'bg-obsidian-950/80 text-white/90 border-white/20 hover:border-white/60 hover:text-white'"
                 >
                   {{ slot.display_time }} ({{ slot.remaining_tables }} left)
                 </button>
@@ -1046,8 +1090,9 @@ const resetBooking = () => {
               <FormFieldMessage id="reserve-slot-msg" :error="!dateIssue ? fieldErrors.time_slot : ''" />
             </div>
 
+            <!-- Special Requests -->
             <div>
-              <label class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/55 mb-1.5">
+              <label class="block text-[11px] font-sans uppercase tracking-[0.2em] text-white/80 mb-2">
                 Allergies / Special Requests (Optional)
               </label>
               <div class="relative">
@@ -1055,14 +1100,14 @@ const resetBooking = () => {
                   ref="specialRequestsRef"
                   v-model="specialRequests"
                   :maxlength="SPECIAL_REQUESTS_LIMIT"
-                  rows="1"
+                  rows="2"
                   @input="resizeSpecialRequests"
                   placeholder="Allergies, anniversary celebration, or seating preference"
-                  class="w-full resize-none overflow-hidden bg-obsidian-950 border border-ivory/20 px-3 py-2.5 pb-6 text-base sm:text-xs text-ivory leading-relaxed break-words focus:outline-none focus:border-ivory/70 placeholder:text-ivory/35 transition-colors"
+                  class="w-full resize-none overflow-hidden rounded-sm bg-obsidian-950/90 border border-white/20 px-3.5 py-2.5 pb-7 text-sm text-white leading-relaxed break-words focus:outline-none focus:border-white/75 placeholder:text-white/45 transition-colors"
                 ></textarea>
                 <span
-                  class="pointer-events-none absolute bottom-2 right-3 text-[10px] font-mono"
-                  :class="specialRequests.length >= SPECIAL_REQUESTS_LIMIT ? 'text-brass-300 font-semibold' : 'text-ivory/45'"
+                  class="pointer-events-none absolute bottom-2 right-3 text-[11px] font-mono"
+                  :class="specialRequests.length >= SPECIAL_REQUESTS_LIMIT ? 'text-amber-300 font-semibold' : 'text-white/60'"
                 >
                   {{ specialRequests.length }}/{{ SPECIAL_REQUESTS_LIMIT }}
                 </span>
@@ -1076,24 +1121,28 @@ const resetBooking = () => {
               <button
                 :disabled="checkingCheckout" @click="draftItem = null; foodReviewNotice = null; currentStep = 1; checkSlots()"
                 type="button"
-                class="font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory inline-flex items-center gap-1.5 transition-colors"
+                class="font-sans text-[11px] uppercase tracking-[0.2em] text-white/75 hover:text-white inline-flex items-center gap-1.5 transition-colors"
               >
-                <ArrowLeft class="w-3.5 h-3.5" />
+                <ArrowLeft class="w-4 h-4" />
                 <span>Back</span>
               </button>
               <button
                 v-if="selectedItems.length > 0"
                 @click="selectedItems = []; foodReviewNotice = null"
                 type="button"
-                class="text-[10px] font-sans uppercase tracking-[0.18em] text-brass-300 hover:text-brass-200 underline flex-shrink-0"
+                class="text-[11px] font-sans uppercase tracking-[0.18em] text-white/80 hover:text-white underline flex-shrink-0"
               >
                 Clear All ({{ totalOrderItemsCount }})
               </button>
             </div>
 
-            <div class="pb-4 border-b border-ivory/10">
-              <h2 class="font-bacasime text-xl sm:text-2xl tracking-[0.1em] uppercase text-ivory">Pre-Order Dishes &amp; Drinks (Optional)</h2>
-              <p class="font-alegreya text-sm text-ivory/60 mt-1">Select a dish to customize notes and doneness, then add it to your table order.</p>
+            <div class="pb-4 border-b border-white/15">
+              <h2 class="font-bacasime text-2xl sm:text-[1.65rem] tracking-[0.06em] text-white leading-tight">
+                Pre-Order Dishes &amp; Drinks (Optional)
+              </h2>
+              <p class="font-alegreya text-[15px] text-white/75 mt-1.5">
+                Select a dish to customize notes and doneness, then add it to your table order.
+              </p>
             </div>
 
             <Transition name="alert-slide" mode="out-in">
@@ -1140,34 +1189,34 @@ const resetBooking = () => {
                 data-field="stock"
                 data-error="true"
                 role="alert"
-                class="scroll-mt-28 p-3.5 bg-rose-950/60 border border-rose-500/45 text-rose-200 text-xs"
+                class="scroll-mt-28 p-4 rounded-sm bg-rose-950/60 border border-rose-400/45 text-rose-100 text-xs sm:text-sm"
               >
                 {{ fieldErrors.stock }}
               </div>
             </Transition>
 
-            <!-- Category Filter Tabs -->
-            <div v-if="loadingDishList && !categories.length" class="flex flex-wrap items-center gap-1.5">
-              <SkeletonBlock v-for="n in 4" :key="`cat-skel-${n}`" class="h-8 w-24 border border-ivory/10" />
+            <!-- Category Filter Underline Tabs -->
+            <div v-if="loadingDishList && !categories.length" class="flex flex-wrap items-center gap-4 border-b border-white/15 pb-3">
+              <SkeletonBlock v-for="n in 4" :key="`cat-skel-${n}`" class="h-5 w-20" />
             </div>
-            <div v-else class="flex flex-wrap items-center gap-1.5 font-sans text-[10px] uppercase tracking-[0.2em]">
+            <div v-else class="flex flex-wrap items-center gap-6 border-b border-white/15 font-sans text-[11px] uppercase tracking-[0.2em]">
               <button
                 v-for="cat in categories"
                 :key="cat.id"
                 type="button"
                 @click="activeCategoryFilter = cat.id"
-                class="lux-btn px-3.5 py-2 border"
+                class="pb-3 border-b-2 -mb-px transition-colors whitespace-nowrap"
                 :class="Number(activeCategoryFilter) === Number(cat.id)
-                  ? 'bg-ivory/90 text-obsidian-950 border-ivory/90 font-semibold'
-                  : 'bg-obsidian-950 border-ivory/15 text-ivory/60 hover:text-ivory hover:border-ivory/40'"
+                  ? 'border-white text-white font-semibold'
+                  : 'border-transparent text-white/60 hover:text-white'"
               >
                 {{ cat.name }}
               </button>
             </div>
 
-            <div v-if="loadingDishList" role="status" aria-label="Loading dishes" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div v-for="n in 4" :key="`dish-skel-${n}`" class="p-3 bg-obsidian-950 border border-ivory/10 flex items-center gap-3">
-                <SkeletonBlock class="w-12 h-12 flex-shrink-0" />
+            <div v-if="loadingDishList" role="status" aria-label="Loading dishes" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div v-for="n in 4" :key="`dish-skel-${n}`" class="p-3.5 rounded-sm bg-obsidian-950/80 border border-white/15 flex items-center gap-3.5">
+                <SkeletonBlock class="w-16 h-16 rounded-sm flex-shrink-0" />
                 <div class="space-y-2 flex-1 min-w-0">
                   <SkeletonBlock class="h-4 w-3/4" />
                   <SkeletonBlock class="h-3 w-20" />
@@ -1175,16 +1224,16 @@ const resetBooking = () => {
               </div>
             </div>
 
-            <div v-else-if="filteredMenuDishes.length === 0" class="py-10 px-4 flex flex-col items-center justify-center text-center border border-ivory/15 bg-obsidian-950 space-y-2.5">
-              <UtensilsCrossed class="w-7 h-7 text-ivory/30" />
-              <p class="text-xs text-ivory/55">
+            <div v-else-if="filteredMenuDishes.length === 0" class="py-12 px-4 rounded-sm flex flex-col items-center justify-center text-center border border-white/15 bg-obsidian-950/80 space-y-3">
+              <UtensilsCrossed class="w-7 h-7 text-white/40" />
+              <p class="text-sm text-white/75">
                 {{ menuItems.length === 0 ? 'Menu items could not be loaded yet.' : 'No dishes available in this category.' }}
               </p>
               <button
                 type="button"
                 @click="ensureMenuLoaded(true)"
                 :disabled="isLoadingMenu"
-                class="lux-btn px-3.5 py-1.5 border border-ivory/25 bg-obsidian-900 font-sans text-[10px] uppercase tracking-[0.2em] text-ivory hover:border-ivory/65 inline-flex items-center gap-1.5 disabled:opacity-50"
+                class="lux-btn px-4 py-2 rounded-sm border border-white/25 bg-white/[0.04] font-sans text-[10px] uppercase tracking-[0.2em] text-white hover:border-white/65 inline-flex items-center gap-1.5 disabled:opacity-50"
                 :aria-busy="isLoadingMenu"
               >
                 <Loader2 v-if="isLoadingMenu" class="w-3.5 h-3.5 animate-spin" />
@@ -1192,27 +1241,27 @@ const resetBooking = () => {
               </button>
             </div>
 
-            <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
+            <div v-else class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-80 overflow-y-auto pr-1">
               <button
                 v-for="dish in filteredMenuDishes"
                 :key="dish.id"
                 type="button"
                 :disabled="isDishSoldOut(dish) || getDishAvailableToAdd(dish.id) <= 0"
                 @click="selectDishForConfig(dish)"
-                class="lux-btn text-left p-3 border text-xs flex items-center justify-between gap-2.5"
+                class="lux-btn text-left p-3.5 rounded-sm border flex items-center justify-between gap-3 transition-colors"
                 :class="isDishSoldOut(dish)
-                  ? 'bg-obsidian-950/40 border-rose-500/20 text-ivory/45 opacity-60 cursor-not-allowed'
+                  ? 'bg-obsidian-950/40 border-rose-400/25 text-white/45 opacity-60 cursor-not-allowed'
                   : getDishAvailableToAdd(dish.id) <= 0
-                    ? 'bg-obsidian-950 border-emerald-400/35 text-ivory opacity-75 cursor-not-allowed'
+                    ? 'bg-white/[0.06] border-white/35 text-white opacity-80 cursor-not-allowed'
                     : draftItem?.menu_item_id === dish.id
-                      ? 'bg-ivory/10 border-brass-300 text-ivory cursor-pointer'
+                      ? 'bg-white/[0.1] border-white text-white cursor-pointer'
                       : getDishOrderQuantity(dish.id) > 0
-                        ? 'bg-obsidian-950 border-emerald-400/45 text-ivory hover:border-ivory/50 cursor-pointer'
-                        : 'bg-obsidian-950 border-ivory/15 text-ivory/75 hover:border-ivory/40 cursor-pointer'"
+                        ? 'bg-white/[0.06] border-white/50 text-white hover:border-white cursor-pointer'
+                        : 'bg-obsidian-950/80 border-white/15 text-white hover:bg-white/[0.05] hover:border-white/45 cursor-pointer'"
               >
-                <div class="flex items-center gap-3 min-w-0">
-                  <div class="w-12 h-12 bg-obsidian-900 border border-ivory/15 overflow-hidden flex-shrink-0 flex items-center justify-center">
-                    <DishPhoto :key="dish.image_url" icon-class="w-4 h-4 text-ivory/25"
+                <div class="flex items-center gap-3.5 min-w-0">
+                  <div class="w-16 h-16 rounded-sm bg-obsidian-900 border border-white/20 overflow-hidden flex-shrink-0 flex items-center justify-center">
+                    <DishPhoto :key="dish.image_url" icon-class="w-4 h-4 text-white/35"
                       v-if="dish.image_url && brokenDishImages[dish.id] !== dish.image_url"
                       :src="dish.image_url"
                       :alt="dish.name"
@@ -1221,15 +1270,15 @@ const resetBooking = () => {
                       @error="markBrokenDish(dish)"
                       class="w-full h-full object-cover"
                     />
-                    <UtensilsCrossed v-else class="w-4 h-4 text-ivory/25" />
+                    <UtensilsCrossed v-else class="w-5 h-5 text-white/35" />
                   </div>
-                  <div class="min-w-0">
-                    <div class="font-alegreya text-[15px] text-ivory truncate leading-snug">{{ dish.name }}</div>
-                    <div class="flex items-center gap-2 mt-0.5 flex-wrap">
-                      <span class="text-[11px] text-brass-300 font-mono tabular-nums">₱{{ Number(dish.price).toLocaleString() }}</span>
+                  <div class="min-w-0 space-y-1">
+                    <div class="font-alegreya text-[16px] text-white truncate leading-snug">{{ dish.name }}</div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-xs text-white/90 font-mono font-medium tabular-nums">₱{{ Number(dish.price).toLocaleString() }}</span>
                       <span
                         v-if="!isDishSoldOut(dish) && dish.stock_remaining !== null && dish.stock_remaining !== undefined && Number(dish.stock_remaining) <= 5"
-                        class="text-[10px] font-mono text-brass-300/85"
+                        class="text-[11px] font-mono text-white/70"
                       >
                         • {{ dish.stock_remaining }} left
                       </span>
@@ -1239,13 +1288,13 @@ const resetBooking = () => {
 
                 <span
                   v-if="isDishSoldOut(dish)"
-                  class="px-2 py-0.5 bg-rose-500/10 border border-rose-500/35 text-rose-300 text-[9px] font-mono uppercase tracking-wider flex-shrink-0"
+                  class="px-2.5 py-1 rounded-none bg-rose-500/25 border border-rose-400/60 text-rose-100 text-[10px] leading-none font-sans font-medium flex-shrink-0"
                 >
-                  Sold Out
+                  Out of Stock
                 </span>
                 <span
                   v-else-if="getDishOrderQuantity(dish.id) > 0"
-                  class="px-2 py-0.5 bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[10px] font-mono font-semibold flex-shrink-0"
+                  class="min-w-[1.85rem] h-7 px-2.5 rounded-sm bg-white text-obsidian-950 text-xs leading-none font-sans font-semibold tabular-nums inline-flex items-center justify-center flex-shrink-0"
                 >
                   {{ getDishOrderQuantity(dish.id) }}x{{ getDishAvailableToAdd(dish.id) <= 0 ? ' max' : '' }}
                 </span>
@@ -1254,76 +1303,76 @@ const resetBooking = () => {
 
             <!-- Kiosk Item Configurator (Draft before Add Item) -->
             <Transition name="panel-reveal" mode="out-in">
-            <div v-if="draftItem" :key="draftItem.menu_item_id" class="p-4 bg-obsidian-950 border border-brass-400/45 space-y-3 text-xs">
+            <div v-if="draftItem" :key="draftItem.menu_item_id" class="p-4 sm:p-5 rounded-sm bg-obsidian-950/90 border border-white/25 space-y-4 text-xs">
               <div class="flex items-center justify-between gap-3">
                 <div class="min-w-0">
-                  <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-brass-300">
+                  <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-white/70">
                     Customize Item
-                    <span v-if="getDishById(draftItem.menu_item_id)?.stock_remaining != null" class="text-ivory/50 font-mono normal-case tracking-normal">
+                    <span v-if="getDishById(draftItem.menu_item_id)?.stock_remaining != null" class="text-white/60 font-mono normal-case tracking-normal">
                       • {{ getDishAvailableToAdd(draftItem.menu_item_id) }} available
                     </span>
                   </div>
-                  <div class="font-alegreya text-base text-ivory truncate mt-0.5">{{ draftItem.name }}</div>
+                  <div class="font-alegreya text-lg text-white truncate mt-0.5">{{ draftItem.name }}</div>
                 </div>
-                <div class="flex items-center gap-2.5 flex-shrink-0">
-                  <div class="inline-flex items-center border border-ivory/20 bg-obsidian-900">
-                    <button type="button" @click="adjustDraftQuantity(-1)" :disabled="draftItem.quantity <= 1" class="p-1.5 text-ivory/60 hover:text-ivory disabled:opacity-30">
-                      <Minus class="w-3 h-3" />
+                <div class="flex items-center gap-3 flex-shrink-0">
+                  <div class="inline-flex items-center rounded-sm border border-white/25 bg-obsidian-900 divide-x divide-white/15">
+                    <button type="button" @click="adjustDraftQuantity(-1)" :disabled="draftItem.quantity <= 1" class="p-2 text-white/75 hover:text-white disabled:opacity-30">
+                      <Minus class="w-3.5 h-3.5" />
                     </button>
-                    <span class="px-2.5 font-mono text-[11px] text-ivory tabular-nums">{{ draftItem.quantity }}</span>
-                    <button type="button" @click="adjustDraftQuantity(1)" :disabled="draftItem.quantity >= getDishAvailableToAdd(draftItem.menu_item_id)" class="p-1.5 text-ivory/60 hover:text-ivory disabled:opacity-30">
-                      <Plus class="w-3 h-3" />
+                    <span class="px-3 font-mono text-xs text-white tabular-nums">{{ draftItem.quantity }}</span>
+                    <button type="button" @click="adjustDraftQuantity(1)" :disabled="draftItem.quantity >= getDishAvailableToAdd(draftItem.menu_item_id)" class="p-2 text-white/75 hover:text-white disabled:opacity-30">
+                      <Plus class="w-3.5 h-3.5" />
                     </button>
                   </div>
-                  <span class="font-mono text-sm font-semibold text-brass-300 tabular-nums">
+                  <span class="font-mono text-sm font-semibold text-white tabular-nums">
                     ₱{{ (Number(draftItem.price) * Number(draftItem.quantity)).toLocaleString() }}
                   </span>
                 </div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div v-if="isSteakCategory(draftItem.category_id)">
-                  <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-ivory/55 mb-1">
+                  <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">
                     Broiler Doneness
                   </label>
                   <LuxSelect
                     v-model="draftItem.cooking_preference"
                     :options="donenessOptions"
-                    trigger-class="bg-obsidian-900 py-2 text-xs"
+                    trigger-class="rounded-sm bg-obsidian-900 border-white/20 py-2.5 text-sm"
                   />
                 </div>
                 <div :class="isSteakCategory(draftItem.category_id) ? '' : 'sm:col-span-2'">
-                  <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-ivory/55 mb-1">
+                  <label class="block text-[10px] font-sans uppercase tracking-[0.2em] text-white/75 mb-1.5">
                     Note (Optional)
                   </label>
                   <input
                     v-model="draftItem.special_instructions"
                     type="text"
                     placeholder="e.g. Carve tableside or chill prior"
-                    class="w-full bg-obsidian-900 border border-ivory/20 px-2.5 py-2 text-base sm:text-xs text-ivory placeholder:text-ivory/35 focus:outline-none focus:border-ivory/70 transition-colors"
+                    class="w-full rounded-sm bg-obsidian-900 border border-white/20 px-3 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-none focus:border-white/70 transition-colors"
                   />
                 </div>
               </div>
 
-              <div class="pt-1 flex items-center justify-end gap-2">
+              <div class="pt-1 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   @click="draftItem = null"
-                  class="lux-btn px-3.5 py-2 border border-ivory/20 font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/65 hover:text-ivory hover:border-ivory/50"
+                  class="lux-btn px-4 py-2 rounded-sm border border-white/20 font-sans text-[10px] uppercase tracking-[0.2em] text-white/75 hover:text-white hover:border-white/50"
                 >
                   Cancel
                 </button>
                 <button
                   type="button"
                   @click="confirmAddItem"
-                  class="lux-btn px-5 py-2 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300"
+                  class="lux-btn px-5 py-2 rounded-sm bg-white text-obsidian-950 font-sans text-[10px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200"
                 >
                   Add Item — ₱{{ (Number(draftItem.price) * Number(draftItem.quantity)).toLocaleString() }}
                 </button>
               </div>
             </div>
-            <div v-else key="draft-hint" class="p-3.5 border border-dashed border-ivory/15 bg-obsidian-950/50 text-[11px] text-ivory/55 text-center">
-              Select any dish above to customize quantity, doneness, or notes, then click <span class="text-ivory font-semibold">Add Item</span>.
+            <div v-else key="draft-hint" class="p-4 rounded-sm border border-dashed border-white/20 bg-obsidian-950/60 text-xs sm:text-[13px] text-white/70 text-center">
+              Select any dish above to customize quantity, doneness, or notes, then click <span class="text-white font-semibold">Add Item</span>.
             </div>
             </Transition>
           </div>
@@ -1335,54 +1384,56 @@ const resetBooking = () => {
                 @click="editCheckout"
                 type="button"
                 :disabled="isSubmitting || checkingCheckout"
-                class="font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60 hover:text-ivory inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
+                class="font-sans text-[11px] uppercase tracking-[0.2em] text-white/75 hover:text-white inline-flex items-center gap-1.5 transition-colors disabled:opacity-40"
                 :aria-busy="checkingCheckout"
               >
-                <ArrowLeft class="w-3.5 h-3.5" />
+                <ArrowLeft class="w-4 h-4" />
                 <span>Back</span>
               </button>
             </div>
 
-            <div class="pb-4 border-b border-ivory/10">
-              <div class="flex items-center gap-2 text-brass-300 mb-1.5">
+            <div class="pb-4 border-b border-white/15">
+              <div class="flex items-center gap-2 text-white/75 mb-1.5">
                 <CreditCard class="w-4 h-4" />
                 <span class="text-[10px] font-sans uppercase tracking-[0.24em]">Simulated Card Checkout</span>
               </div>
-              <h2 class="font-bacasime text-xl sm:text-2xl tracking-[0.1em] uppercase text-ivory">Guest &amp; Payment Details</h2>
-              <p class="font-alegreya text-sm text-ivory/65 mt-1.5 leading-relaxed">
+              <h2 class="font-bacasime text-2xl sm:text-[1.65rem] tracking-[0.06em] text-white leading-tight">
+                Guest &amp; Payment Details
+              </h2>
+              <p class="font-alegreya text-[15px] text-white/75 mt-1.5 leading-relaxed">
                 The ₱1,000 table charge is separate from any optional food pre-order. Payment confirms your table immediately and issues your digital receipt.
               </p>
             </div>
 
             <Transition name="alert-slide">
-              <div v-if="fieldErrors.submit" role="alert" :data-error="true" class="scroll-mt-28 p-3.5 bg-rose-950/55 border border-rose-500/50 text-rose-200 text-xs font-medium leading-relaxed flex items-start gap-2">
-                <AlertCircle class="w-4 h-4 text-rose-400 flex-shrink-0 mt-0.5" aria-hidden="true" />
+              <div v-if="fieldErrors.submit" role="alert" :data-error="true" class="scroll-mt-28 p-4 rounded-sm bg-rose-950/55 border border-rose-400/50 text-rose-100 text-xs sm:text-sm font-medium leading-relaxed flex items-start gap-2.5">
+                <AlertCircle class="w-4 h-4 text-rose-300 flex-shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{{ fieldErrors.submit }}</span>
               </div>
             </Transition>
 
             <!-- Demonstration & Policy Notice -->
-            <div class="p-4 bg-brass-400/10 border border-brass-400/40 space-y-2 text-xs">
-              <div class="flex items-start gap-2.5">
-                <AlertTriangle class="w-4 h-4 text-brass-300 flex-shrink-0 mt-0.5" />
+            <div class="p-4 sm:p-5 rounded-sm bg-white/[0.04] border border-white/20 space-y-2.5 text-xs">
+              <div class="flex items-start gap-3">
+                <AlertTriangle class="w-4 h-4 text-amber-300 flex-shrink-0 mt-0.5" />
                 <div class="space-y-1">
-                  <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-brass-200">
-                    Demonstration Only — Do Not Enter Real Card Information
+                  <p class="font-sans text-[10px] font-semibold uppercase tracking-[0.2em] text-amber-200">
+                    Demonstration Only: Do Not Enter Real Card Information
                   </p>
-                  <p class="font-alegreya text-sm text-ivory/80 leading-relaxed">
-                    This reservation checkout simulates an online payment gateway for demonstration purposes. Enter any random 9-digit number and 4-digit CVV below — no real card is charged and card numbers are never stored in our database.
+                  <p class="font-alegreya text-[15px] text-white/85 leading-relaxed">
+                    This reservation checkout simulates an online payment gateway for demonstration purposes. Enter any random 9-digit number and 4-digit CVV below. No real card is charged and card numbers are never stored in our database.
                   </p>
                 </div>
               </div>
-              <div class="pt-2 border-t border-brass-400/20 text-[11px] text-ivory/70">
-                <strong class="text-ivory">Reservation Policy:</strong> Confirmed bookings are non-refundable and cannot be cancelled or rescheduled by guests.
+              <div class="pt-2.5 border-t border-white/15 text-xs text-white/80">
+                <strong class="text-white">Reservation Policy:</strong> Confirmed bookings are non-refundable and cannot be cancelled or rescheduled by guests.
               </div>
             </div>
 
-            <div class="space-y-2.5">
+            <div class="space-y-4">
               <!-- Guest Attending Name -->
               <div data-field="attendee_name" :data-error="Boolean(fieldErrors.attendee_name)" class="scroll-mt-28">
-                <label for="attendee-name" class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/60 mb-1.5">
+                <label for="attendee-name" class="block text-[11px] font-sans uppercase tracking-[0.2em] text-white/80 mb-2">
                   Name of Guest Attending the Table <span class="text-rose-400">*</span>
                 </label>
                 <input
@@ -1397,8 +1448,8 @@ const resetBooking = () => {
                   aria-describedby="attendee-name-msg"
                   @blur="onFieldBlur('attendee_name', step3Validators.attendee_name)"
                   @input="handleAttendeeNameInput"
-                  class="w-full bg-obsidian-950 border px-3.5 py-2.5 text-base sm:text-xs text-ivory placeholder:text-ivory/35 focus:outline-none transition-colors"
-                  :class="fieldErrors.attendee_name ? 'border-rose-500 ring-1 ring-rose-500/50 bg-rose-950/20' : 'border-ivory/20 focus:border-ivory/70'"
+                  class="w-full rounded-sm bg-obsidian-950/90 border px-3.5 py-2.5 text-sm text-white placeholder:text-white/40 focus:outline-none transition-colors"
+                  :class="fieldErrors.attendee_name ? 'border-rose-500 ring-1 ring-rose-500/50 bg-rose-950/20' : 'border-white/20 focus:border-white/75'"
                 />
                 <FormFieldMessage
                   id="attendee-name-msg"
@@ -1410,7 +1461,7 @@ const resetBooking = () => {
               <!-- 9-Digit Card Number + 4-Digit CVV -->
               <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
                 <div data-field="demo_card_number" :data-error="Boolean(fieldErrors.demo_card_number)" class="sm:col-span-8 scroll-mt-28">
-                  <label for="demo-card-input" class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/60 mb-1.5">
+                  <label for="demo-card-input" class="block text-[11px] font-sans uppercase tracking-[0.2em] text-white/80 mb-2">
                     Card Number (9 Digits — Random Numbers Only) <span class="text-rose-400">*</span>
                   </label>
                   <input
@@ -1426,8 +1477,8 @@ const resetBooking = () => {
                     aria-describedby="demo-card-msg"
                     @blur="onFieldBlur('demo_card_number', step3Validators.demo_card_number)"
                     @input="handleDemoCardInput"
-                    class="w-full bg-obsidian-950 border px-3.5 py-2.5 text-base sm:text-xs font-mono tracking-[0.14em] text-ivory placeholder:text-ivory/30 focus:outline-none transition-colors"
-                    :class="fieldErrors.demo_card_number ? 'border-rose-500 ring-1 ring-rose-500/50 bg-rose-950/20' : 'border-ivory/20 focus:border-ivory/70'"
+                    class="w-full rounded-sm bg-obsidian-950/90 border px-3.5 py-2.5 text-sm font-mono tracking-[0.14em] text-white placeholder:text-white/40 focus:outline-none transition-colors"
+                    :class="fieldErrors.demo_card_number ? 'border-rose-500 ring-1 ring-rose-500/50 bg-rose-950/20' : 'border-white/20 focus:border-white/75'"
                   />
                   <FormFieldMessage
                     id="demo-card-msg"
@@ -1437,7 +1488,7 @@ const resetBooking = () => {
                 </div>
 
                 <div data-field="demo_cvv" :data-error="Boolean(fieldErrors.demo_cvv)" class="sm:col-span-4 scroll-mt-28">
-                  <label for="demo-cvv-input" class="block text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/60 mb-1.5">
+                  <label for="demo-cvv-input" class="block text-[11px] font-sans uppercase tracking-[0.2em] text-white/80 mb-2">
                     CVV (4 Digits) <span class="text-rose-400">*</span>
                   </label>
                   <input
@@ -1453,8 +1504,8 @@ const resetBooking = () => {
                     aria-describedby="demo-cvv-msg"
                     @blur="onFieldBlur('demo_cvv', step3Validators.demo_cvv)"
                     @input="handleDemoCvvInput"
-                    class="w-full bg-obsidian-950 border px-3.5 py-2.5 text-base sm:text-xs font-mono tracking-[0.2em] text-ivory placeholder:text-ivory/30 focus:outline-none transition-colors"
-                    :class="fieldErrors.demo_cvv ? 'border-rose-500 ring-1 ring-rose-500/50 bg-rose-950/20' : 'border-ivory/20 focus:border-ivory/70'"
+                    class="w-full rounded-sm bg-obsidian-950/90 border px-3.5 py-2.5 text-sm font-mono tracking-[0.2em] text-white placeholder:text-white/40 focus:outline-none transition-colors"
+                    :class="fieldErrors.demo_cvv ? 'border-rose-500 ring-1 ring-rose-500/50 bg-rose-950/20' : 'border-white/20 focus:border-white/75'"
                   />
                   <FormFieldMessage
                     id="demo-cvv-msg"
@@ -1469,60 +1520,73 @@ const resetBooking = () => {
         </div>
 
         <!-- Sticky Summary Sidebar -->
-        <div class="lg:col-span-4 space-y-3 lg:sticky lg:top-28">
-          <aside class="bg-obsidian-900 border border-ivory/15 overflow-hidden">
-            <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
+        <div class="lg:col-span-4 space-y-3.5 lg:sticky lg:top-28">
+          <aside class="rounded-sm bg-white/[0.04] border border-white/20 overflow-hidden shadow-xl">
+            <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
             <div class="p-6 space-y-4">
-              <div class="flex items-center gap-2 text-ivory border-b border-ivory/10 pb-3.5">
-                <ShieldCheck class="w-4 h-4 text-brass-300" />
-                <h2 class="font-bacasime text-sm tracking-[0.2em] uppercase">Booking Summary</h2>
+              <div class="flex items-center gap-2 text-white border-b border-white/15 pb-3.5">
+                <ShieldCheck class="w-4 h-4 text-white/80" />
+                <h2 class="font-bacasime text-base tracking-[0.14em] uppercase">Booking Summary</h2>
               </div>
 
-              <div class="space-y-3 text-xs">
-                <div class="flex items-start justify-between gap-2">
-                  <span class="text-ivory/55">Dining Zone</span>
-                  <span class="font-alegreya text-sm text-ivory text-right">{{ selectedArea?.name || 'Not chosen yet' }}</span>
+              <!-- Small Selected Zone Preview inside Summary -->
+              <div v-if="selectedArea" class="flex items-center gap-3 p-2.5 rounded-sm bg-obsidian-950/80 border border-white/15">
+                <img
+                  :src="getAreaPreviewImage(selectedArea)"
+                  :alt="selectedArea.name"
+                  class="w-14 h-14 rounded-sm object-cover border border-white/15 flex-shrink-0"
+                />
+                <div class="min-w-0">
+                  <div class="text-[10px] font-sans uppercase tracking-[0.18em] text-white/60">Selected Zone</div>
+                  <div class="font-alegreya text-[15px] text-white font-medium truncate">{{ selectedArea.name }}</div>
+                </div>
+              </div>
+
+              <div class="space-y-3 text-xs sm:text-[13px]">
+                <div v-if="!selectedArea" class="flex items-start justify-between gap-2">
+                  <span class="text-white/70">Dining Zone</span>
+                  <span class="font-alegreya text-[15px] text-white/85 text-right">Not chosen yet</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-ivory/55 inline-flex items-center gap-1.5"><Calendar class="w-3.5 h-3.5 text-ivory/45" /> Schedule</span>
-                  <span class="font-mono text-ivory text-right">{{ selectedDate }} • {{ selectedSlotDisplay || 'Select slot' }}</span>
+                  <span class="text-white/70 inline-flex items-center gap-1.5"><Calendar class="w-3.5 h-3.5 text-white/60" /> Schedule</span>
+                  <span class="font-mono text-white text-right">{{ selectedDate }} • {{ selectedSlotDisplay || 'Select slot' }}</span>
                 </div>
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-ivory/55 inline-flex items-center gap-1.5"><Users class="w-3.5 h-3.5 text-ivory/45" /> Party Size</span>
-                  <span class="font-mono text-ivory">{{ !guestCount ? 'Choose' : guestCount === 1 ? '1 Guest' : `${guestCount} Guests` }}</span>
+                  <span class="text-white/70 inline-flex items-center gap-1.5"><Users class="w-3.5 h-3.5 text-white/60" /> Party Size</span>
+                  <span class="font-mono text-white">{{ !guestCount ? 'Choose' : guestCount === 1 ? '1 Guest' : `${guestCount} Guests` }}</span>
                 </div>
 
-                <div class="pt-3 border-t border-ivory/10 space-y-2.5">
+                <div class="pt-3 border-t border-white/15 space-y-2.5">
                   <div class="flex justify-between">
-                    <span class="text-ivory/55">Table Charge</span>
-                    <span class="font-mono text-ivory tabular-nums">{{ selectedArea ? `₱${Number(requiredDeposit).toLocaleString()}` : '₱1,000' }}</span>
+                    <span class="text-white/70">Table Charge</span>
+                    <span class="font-mono text-white tabular-nums">{{ selectedArea ? `₱${Number(requiredDeposit).toLocaleString()}` : '₱1,000' }}</span>
                   </div>
                   <TransitionGroup name="list-row" tag="div" class="space-y-2.5">
                     <div
                       v-for="entry in selectedItems.slice(0, SUMMARY_PREVIEW_LIMIT)"
                       :key="entry.lineKey || entry.menu_item_id"
-                      class="space-y-1 text-emerald-300"
+                      class="space-y-1 text-white/90"
                     >
                       <div class="flex justify-between gap-2 items-start">
                         <span class="min-w-0 truncate">
-                          {{ entry.quantity }}x {{ entry.name }}<span v-if="entry.cooking_preference"> ({{ entry.cooking_preference }})</span>
+                          <span class="font-semibold text-white">{{ entry.quantity }}x</span> {{ entry.name }}<span v-if="entry.cooking_preference" class="text-white/65"> ({{ entry.cooking_preference }})</span>
                         </span>
                         <span class="font-mono flex-shrink-0 tabular-nums">₱{{ (Number(entry.price) * Number(entry.quantity)).toLocaleString() }}</span>
                       </div>
-                      <div v-if="entry.special_instructions" class="text-[10px] text-ivory/50 italic truncate pl-2">
+                      <div v-if="entry.special_instructions" class="text-[11px] text-white/65 italic truncate pl-2">
                         Note: {{ entry.special_instructions }}
                       </div>
                       <div v-if="currentStep === 2" class="flex items-center justify-end gap-1.5 pt-0.5">
-                        <div class="inline-flex items-center border border-ivory/20 bg-obsidian-950">
-                          <button type="button" @click="adjustQuantity(entry, -1)" class="p-0.5 text-ivory/60 hover:text-ivory">
+                        <div class="inline-flex items-center rounded-sm border border-white/20 bg-obsidian-950">
+                          <button type="button" @click="adjustQuantity(entry, -1)" class="p-1 text-white/75 hover:text-white">
                             <Minus class="w-2.5 h-2.5" />
                           </button>
-                          <span class="px-1.5 font-mono text-[10px] text-ivory tabular-nums">{{ entry.quantity }}</span>
-                          <button type="button" @click="adjustQuantity(entry, 1)" :disabled="getDishAvailableToAdd(entry.menu_item_id) <= 0" class="p-0.5 text-ivory/60 hover:text-ivory disabled:opacity-30">
+                          <span class="px-2 font-mono text-[11px] text-white tabular-nums">{{ entry.quantity }}</span>
+                          <button type="button" @click="adjustQuantity(entry, 1)" :disabled="getDishAvailableToAdd(entry.menu_item_id) <= 0" class="p-1 text-white/75 hover:text-white disabled:opacity-30">
                             <Plus class="w-2.5 h-2.5" />
                           </button>
                         </div>
-                        <button type="button" @click="adjustQuantity(entry, -99)" class="p-0.5 text-rose-300 hover:text-rose-200" title="Remove">
+                        <button type="button" @click="adjustQuantity(entry, -99)" class="p-1 text-rose-300 hover:text-rose-200" title="Remove">
                           <Trash2 class="w-3 h-3" />
                         </button>
                       </div>
@@ -1532,15 +1596,15 @@ const resetBooking = () => {
                     v-if="selectedItems.length > SUMMARY_PREVIEW_LIMIT"
                     type="button"
                     @click="showAllSummaryItems = true"
-                    class="lux-btn w-full py-1.5 border border-ivory/20 text-ivory/80 font-sans text-[10px] uppercase tracking-[0.2em] hover:border-ivory/55 hover:text-ivory"
+                    class="lux-btn w-full py-2 rounded-sm border border-white/20 bg-white/[0.04] text-white font-sans text-[10px] uppercase tracking-[0.2em] hover:border-white/55"
                   >
                     View All ({{ selectedItems.length }} Lines • {{ totalOrderItemsCount }} Items)
                   </button>
                 </div>
 
-                <div class="pt-3.5 border-t border-ivory/15 flex items-center justify-between">
-                  <span class="text-[10px] font-sans font-semibold uppercase tracking-[0.22em] text-ivory/65">Total Due</span>
-                  <span class="font-mono text-lg font-semibold text-brass-300 tabular-nums">₱{{ totalInitialPayment.toLocaleString() }}</span>
+                <div class="pt-3.5 border-t border-white/15 flex items-center justify-between">
+                  <span class="text-[11px] font-sans font-semibold uppercase tracking-[0.2em] text-white/80">Total Due</span>
+                  <span class="font-mono text-xl font-semibold text-white tabular-nums">₱{{ totalInitialPayment.toLocaleString() }}</span>
                 </div>
               </div>
             </div>
@@ -1553,7 +1617,7 @@ const resetBooking = () => {
             @click="goToStep2"
             :disabled="isCheckingSlots || isLoadingInit"
             :aria-busy="isCheckingSlots"
-            class="lux-btn w-full px-6 py-3.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-300 hover:border-brass-300 inline-flex items-center justify-center gap-2 disabled:opacity-40"
+            class="lux-btn w-full px-6 py-3.5 rounded-sm bg-white text-obsidian-950 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] hover:bg-brass-200 inline-flex items-center justify-center gap-2 disabled:opacity-40 shadow-sm"
           >
             <Loader2 v-if="isCheckingSlots" class="w-4 h-4 animate-spin" />
             <span>{{ isCheckingSlots ? 'Checking availability...' : 'Continue →' }}</span>
@@ -1563,10 +1627,10 @@ const resetBooking = () => {
             v-else-if="currentStep === 2"
             type="button"
             @click="goToStep3" :disabled="checkingCheckout" :aria-busy="checkingCheckout" aria-live="polite"
-            class="lux-btn w-full px-6 py-3.5 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] inline-flex items-center justify-center gap-2 disabled:opacity-55"
+            class="lux-btn w-full px-6 py-3.5 rounded-sm font-sans text-[11px] font-semibold uppercase tracking-[0.22em] inline-flex items-center justify-center gap-2 disabled:opacity-55"
             :class="selectedItems.length > 0
-              ? 'bg-ivory/90 text-obsidian-950 border border-ivory/90 hover:bg-brass-300 hover:border-brass-300'
-              : 'bg-obsidian-900 border border-ivory/35 text-ivory hover:border-ivory/80'"
+              ? 'bg-white text-obsidian-950 hover:bg-brass-200'
+              : 'bg-white/[0.06] border border-white/30 text-white hover:bg-white hover:text-obsidian-950 hover:border-white'"
           >
             <Loader2 v-if="checkingCheckout" class="w-4 h-4 animate-spin" />
             <span>
@@ -1584,10 +1648,10 @@ const resetBooking = () => {
             @click="handleOpenDemoConfirmation"
             :disabled="isSubmitting"
             :aria-disabled="!isCheckoutFormReady || isSubmitting"
-            class="lux-btn w-full px-6 py-3.5 bg-ivory/90 text-obsidian-950 border border-ivory/90 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] inline-flex items-center justify-center gap-2 disabled:opacity-55"
+            class="lux-btn w-full px-6 py-3.5 rounded-sm bg-white text-obsidian-950 font-sans text-[11px] font-semibold uppercase tracking-[0.22em] inline-flex items-center justify-center gap-2 disabled:opacity-55"
             :class="!isCheckoutFormReady && !isSubmitting
-              ? 'opacity-50 cursor-pointer hover:opacity-65'
-              : 'hover:bg-brass-300 hover:border-brass-300'"
+              ? 'opacity-50 cursor-pointer hover:opacity-70'
+              : 'hover:bg-brass-200'"
             :aria-busy="isSubmitting"
           >
             <Loader2 v-if="isSubmitting" class="w-4 h-4 animate-spin" />
@@ -1604,37 +1668,37 @@ const resetBooking = () => {
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/85 backdrop-blur-sm"
         @click="showAllSummaryItems = false"
       >
-        <div class="lux-modal-panel w-full max-w-md bg-obsidian-900 border border-ivory/15 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col" @click.stop>
-        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
-        <div class="px-5 py-4 border-b border-ivory/10 flex items-center justify-between">
+        <div class="lux-modal-panel w-full max-w-md rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden max-h-[85vh] flex flex-col" @click.stop>
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
+        <div class="px-6 py-4 border-b border-white/15 flex items-center justify-between">
           <div>
-            <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-ivory/50">Booking Pre-Order</div>
-            <h3 class="font-bacasime text-lg tracking-[0.12em] uppercase text-ivory mt-0.5">All Pre-Ordered Items ({{ totalOrderItemsCount }})</h3>
+            <div class="text-[10px] font-sans uppercase tracking-[0.22em] text-white/60">Booking Pre-Order</div>
+            <h3 class="font-bacasime text-xl tracking-[0.06em] text-white mt-0.5">All Pre-Ordered Items ({{ totalOrderItemsCount }})</h3>
           </div>
-          <button type="button" @click="showAllSummaryItems = false" class="p-1 text-ivory/55 hover:text-ivory transition-colors">
+          <button type="button" @click="showAllSummaryItems = false" class="p-1.5 text-white/60 hover:text-white transition-colors">
             <X class="w-4 h-4" />
           </button>
         </div>
-        <div class="p-5 overflow-y-auto space-y-2.5 text-xs">
+        <div class="p-6 overflow-y-auto space-y-2.5 text-xs">
           <div
             v-for="entry in selectedItems"
             :key="`all-${entry.lineKey || entry.menu_item_id}`"
-            class="p-3.5 bg-obsidian-950 border border-ivory/15 space-y-1.5"
+            class="p-3.5 rounded-sm bg-white/[0.04] border border-white/15 space-y-1.5"
           >
-            <div class="flex justify-between gap-2 text-ivory">
-              <span><strong class="text-brass-300 font-mono">{{ entry.quantity }}x</strong> {{ entry.name }}</span>
-              <span class="font-mono text-brass-300 flex-shrink-0">₱{{ (Number(entry.price) * Number(entry.quantity)).toLocaleString() }}</span>
+            <div class="flex justify-between gap-2 text-white">
+              <span><strong class="font-mono">{{ entry.quantity }}x</strong> {{ entry.name }}</span>
+              <span class="font-mono text-white font-semibold flex-shrink-0">₱{{ (Number(entry.price) * Number(entry.quantity)).toLocaleString() }}</span>
             </div>
-            <div v-if="entry.cooking_preference || entry.special_instructions" class="text-[11px] text-emerald-300 font-mono">
+            <div v-if="entry.cooking_preference || entry.special_instructions" class="text-[11px] text-emerald-200 font-mono">
               {{ [entry.cooking_preference, entry.special_instructions].filter(Boolean).join(' • ') }}
             </div>
             <div v-if="currentStep === 2" class="flex items-center justify-end gap-2 pt-0.5">
-              <div class="inline-flex items-center border border-ivory/20 bg-obsidian-900">
-                <button type="button" @click="adjustQuantity(entry, -1)" class="p-1 text-ivory/60 hover:text-ivory">
+              <div class="inline-flex items-center rounded-sm border border-white/20 bg-obsidian-950">
+                <button type="button" @click="adjustQuantity(entry, -1)" class="p-1 text-white/75 hover:text-white">
                   <Minus class="w-3 h-3" />
                 </button>
-                <span class="px-2 font-mono text-[11px] text-ivory">{{ entry.quantity }}</span>
-                <button type="button" @click="adjustQuantity(entry, 1)" :disabled="getDishAvailableToAdd(entry.menu_item_id) <= 0" class="p-1 text-ivory/60 hover:text-ivory disabled:opacity-30">
+                <span class="px-2 font-mono text-[11px] text-white">{{ entry.quantity }}</span>
+                <button type="button" @click="adjustQuantity(entry, 1)" :disabled="getDishAvailableToAdd(entry.menu_item_id) <= 0" class="p-1 text-white/75 hover:text-white disabled:opacity-30">
                   <Plus class="w-3 h-3" />
                 </button>
               </div>
@@ -1644,9 +1708,9 @@ const resetBooking = () => {
             </div>
           </div>
         </div>
-        <div class="px-5 py-3.5 border-t border-ivory/10 bg-obsidian-950 flex items-center justify-between text-xs font-mono">
-          <span class="font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/55">Food Preorder</span>
-          <span class="font-semibold text-brass-300 tabular-nums">₱{{ mealDepositAmount.toLocaleString() }}</span>
+        <div class="px-6 py-4 border-t border-white/15 bg-obsidian-950 flex items-center justify-between text-xs font-mono">
+          <span class="font-sans text-[10px] uppercase tracking-[0.2em] text-white/70">Food Preorder</span>
+          <span class="font-semibold text-white text-sm tabular-nums">₱{{ mealDepositAmount.toLocaleString() }}</span>
         </div>
       </div>
       </div>
@@ -1662,69 +1726,81 @@ const resetBooking = () => {
         class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-obsidian-950/90 backdrop-blur-sm"
         @click="!isSubmitting && (showDemoConfirmModal = false)"
       >
-        <div class="lux-modal-panel w-full max-w-lg bg-obsidian-900 border border-ivory/20 shadow-2xl overflow-hidden" @click.stop>
-        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-400/70 to-transparent"></div>
+        <div class="lux-modal-panel w-full max-w-[460px] rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden" @click.stop>
+        <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
 
-        <div class="px-6 py-4 border-b border-ivory/10 flex items-center justify-between">
-          <div>
-            <p class="text-[10px] font-sans uppercase tracking-[0.24em] text-brass-300">Simulated Payment Gateway</p>
-            <h3 id="demo-payment-modal-title" class="font-bacasime text-xl tracking-[0.12em] uppercase text-ivory mt-0.5">
-              Confirm Demonstration Payment
-            </h3>
+        <!-- Minimal Header & Total -->
+        <div class="px-7 pt-6 pb-5 border-b border-white/10">
+          <div class="flex items-start justify-between gap-4">
+            <div>
+              <p class="text-[10px] font-sans uppercase tracking-[0.24em] text-white/55">Simulated Payment Gateway</p>
+              <h3 id="demo-payment-modal-title" class="font-bacasime text-2xl tracking-[0.04em] text-white leading-none mt-1.5">
+                Confirm Demonstration Payment
+              </h3>
+            </div>
+            <button
+              type="button"
+              :disabled="isSubmitting"
+              @click="showDemoConfirmModal = false"
+              class="p-1.5 -mr-1.5 text-white/55 hover:text-white transition-colors disabled:opacity-35"
+              aria-label="Close confirmation"
+            >
+              <X class="w-4 h-4" />
+            </button>
           </div>
-          <button
-            type="button"
-            :disabled="isSubmitting"
-            @click="showDemoConfirmModal = false"
-            class="p-1 text-ivory/55 hover:text-ivory transition-colors disabled:opacity-35"
-            aria-label="Close confirmation"
-          >
-            <X class="w-4 h-4" />
-          </button>
+
+          <div class="mt-6">
+            <span class="block text-[10px] font-sans uppercase tracking-[0.22em] text-white/55">Total Due</span>
+            <span class="block font-bacasime text-4xl text-white tabular-nums leading-none mt-1.5">
+              ₱{{ totalInitialPayment.toLocaleString() }}
+            </span>
+          </div>
         </div>
 
-        <div class="p-6 space-y-5 text-xs">
-          <div class="p-3.5 bg-brass-400/10 border border-brass-400/35 text-ivory/80 font-alegreya text-sm leading-relaxed">
-            <strong class="text-brass-200 font-sans text-[10px] uppercase tracking-[0.18em] block mb-1">Academic Demonstration Notice</strong>
-            This website is built for demonstration purposes only. Choosing <strong class="text-ivory">Pay</strong> simulates an approved online card transaction without charging real money or storing card numbers. Choosing <strong class="text-rose-300">Simulate Failed Payment</strong> tests the gateway decline flow without locking a table or deducting inventory.
+        <!-- Clean Summary List -->
+        <div class="px-7 py-5 border-b border-white/10 space-y-3 font-sans text-[13px]">
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-white/60">Attending Guest</span>
+            <span class="text-white font-medium text-right">{{ attendeeName.trim() }}</span>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-white/60">Dining Zone</span>
+            <span class="text-white font-medium text-right">{{ selectedArea?.name }}</span>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-white/60">Schedule</span>
+            <span class="text-white font-medium tabular-nums text-right">{{ selectedDate }} · {{ selectedSlotDisplay }}</span>
+          </div>
+          <div class="flex items-center justify-between gap-4">
+            <span class="text-white/60">Party Size</span>
+            <span class="text-white font-medium tabular-nums">{{ guestCount }} {{ guestCount === 1 ? 'Guest' : 'Guests' }}</span>
+          </div>
+        </div>
+
+        <!-- Demonstration Notice & Actions -->
+        <div class="px-7 pt-5 pb-7 space-y-5 font-sans">
+          <div class="border-l-2 border-amber-300/65 pl-3.5 space-y-1.5">
+            <p class="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-200">
+              Academic Demonstration Notice
+            </p>
+            <p class="text-[13px] text-white/80 leading-relaxed">
+              Built for demonstration only. No real card is charged and card numbers are never stored. Selecting <strong class="text-white font-semibold">Pay</strong> confirms your table, while <strong class="text-rose-200 font-semibold">Simulate Failed Payment</strong> tests a declined transaction without booking or deducting stock.
+            </p>
           </div>
 
-          <div class="bg-obsidian-950 border border-ivory/15 p-4 space-y-2">
-            <div class="flex justify-between gap-3">
-              <span class="text-ivory/55">Attending Guest</span>
-              <span class="text-ivory font-medium text-right">{{ attendeeName.trim() }}</span>
-            </div>
-            <div class="flex justify-between gap-3">
-              <span class="text-ivory/55">Dining Zone</span>
-              <span class="text-ivory text-right">{{ selectedArea?.name }}</span>
-            </div>
-            <div class="flex justify-between gap-3">
-              <span class="text-ivory/55">Schedule</span>
-              <span class="font-mono text-ivory text-right">{{ selectedDate }} • {{ selectedSlotDisplay }}</span>
-            </div>
-            <div class="flex justify-between gap-3">
-              <span class="text-ivory/55">Party Size</span>
-              <span class="font-mono text-ivory">{{ guestCount }} {{ guestCount === 1 ? 'Guest' : 'Guests' }}</span>
-            </div>
-            <div class="pt-2 border-t border-ivory/10 flex justify-between gap-3 items-baseline">
-              <span class="font-sans text-[10px] uppercase tracking-[0.2em] text-ivory/60">Total Amount</span>
-              <span class="font-mono text-base font-semibold text-brass-300">₱{{ totalInitialPayment.toLocaleString() }}</span>
-            </div>
-          </div>
-
-          <p class="text-[11px] text-ivory/55 leading-relaxed">
-            By proceeding, you acknowledge that confirmed reservations are final and cannot be cancelled or refunded by guests.
+          <p class="text-xs text-white/55 leading-relaxed">
+            Confirmed reservations are final and cannot be cancelled or refunded by guests.
           </p>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="flex flex-col-reverse sm:flex-row gap-2.5 pt-1">
             <button
               type="button"
               :disabled="isSubmitting"
               :aria-busy="isSubmitting && submittingOutcome === 'declined'"
               @click="submitDemoPayment('declined')"
-              class="lux-btn px-4 py-3 border border-rose-500/45 bg-rose-950/35 text-rose-200 font-sans text-[10px] font-semibold uppercase tracking-[0.18em] hover:bg-rose-950/70 hover:border-rose-400 inline-flex items-center justify-center gap-2 disabled:opacity-45"
+              class="lux-btn flex-1 px-4 py-3 rounded-sm border border-white/20 text-rose-200 font-sans text-[11px] font-medium uppercase tracking-[0.16em] hover:border-rose-400/60 hover:bg-rose-500/10 inline-flex items-center justify-center gap-2 disabled:opacity-45"
             >
-              <Loader2 v-if="isSubmitting && submittingOutcome === 'declined'" class="w-3.5 h-3.5 animate-spin" />
+              <Loader2 v-if="isSubmitting && submittingOutcome === 'declined'" class="w-4 h-4 animate-spin" />
               <span>{{ isSubmitting && submittingOutcome === 'declined' ? 'Simulating failure...' : 'Simulate Failed Payment' }}</span>
             </button>
             <button
@@ -1732,9 +1808,9 @@ const resetBooking = () => {
               :disabled="isSubmitting"
               :aria-busy="isSubmitting && submittingOutcome === 'approved'"
               @click="submitDemoPayment('approved')"
-              class="lux-btn px-4 py-3 bg-ivory/95 text-obsidian-950 border border-ivory/95 font-sans text-[10px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-300 hover:border-brass-300 inline-flex items-center justify-center gap-2 disabled:opacity-45"
+              class="lux-btn flex-1 px-4 py-3 rounded-sm bg-white text-obsidian-950 font-sans text-[11px] font-semibold uppercase tracking-[0.2em] hover:bg-brass-200 inline-flex items-center justify-center gap-2 disabled:opacity-45"
             >
-              <Loader2 v-if="isSubmitting && submittingOutcome === 'approved'" class="w-3.5 h-3.5 animate-spin" />
+              <Loader2 v-if="isSubmitting && submittingOutcome === 'approved'" class="w-4 h-4 animate-spin" />
               <span>{{ isSubmitting && submittingOutcome === 'approved' ? 'Processing payment...' : 'Pay' }}</span>
             </button>
           </div>
