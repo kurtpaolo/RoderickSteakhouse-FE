@@ -732,7 +732,7 @@ const resetBooking = () => {
       <div v-else-if="currentStep === 4" class="max-w-xl mx-auto my-6 rounded-sm bg-obsidian-900 border border-white/20 shadow-2xl overflow-hidden">
         <div class="h-px w-full bg-gradient-to-r from-transparent via-brass-300/75 to-transparent"></div>
         <div class="p-8 sm:p-10 text-center space-y-5">
-          <div class="confirm-badge-enter w-14 h-14 mx-auto rounded-full bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center text-emerald-300">
+          <div class="confirm-badge-enter w-14 h-14 mx-auto rounded-none bg-emerald-500/15 border border-emerald-400/50 flex items-center justify-center text-emerald-300">
             <CheckCircle2 class="w-7 h-7" />
           </div>
           <div class="confirm-title-enter">
@@ -1135,7 +1135,7 @@ const resetBooking = () => {
 
                 <span
                   v-if="isDishSoldOut(dish)"
-                  class="px-2.5 py-1 rounded-full bg-rose-500/25 border border-rose-400/60 text-rose-100 text-[10px] leading-none font-sans font-medium flex-shrink-0"
+                  class="px-2.5 py-1 rounded-none bg-rose-500/25 border border-rose-400/60 text-rose-100 text-[10px] leading-none font-sans font-medium flex-shrink-0"
                 >
                   Out of Stock
                 </span>

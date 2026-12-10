@@ -246,7 +246,7 @@ const voidReasonText = (booking) => {
             <span>{{ tab.label }}</span>
             <span
               v-if="unseenCountForTab(tab.id) > 0"
-              class="px-1.5 py-0.5 rounded-full bg-white text-obsidian-950 font-sans text-[10px] font-bold leading-none tracking-normal tabular-nums"
+              class="px-1.5 py-0.5 rounded-none bg-white text-obsidian-950 font-sans text-[10px] font-bold leading-none tracking-normal tabular-nums"
             >
               {{ formatBadgeCount(unseenCountForTab(tab.id)) }}
             </span>
@@ -306,7 +306,7 @@ const voidReasonText = (booking) => {
               <SkeletonBlock class="w-20 h-20 sm:w-24 sm:h-24 rounded-sm flex-shrink-0" />
               <div class="space-y-3 flex-1 min-w-0">
                 <div class="flex flex-wrap items-center gap-2.5">
-                  <SkeletonBlock class="h-5 w-20 rounded-full" />
+                  <SkeletonBlock class="h-5 w-20 rounded-none" />
                   <SkeletonBlock class="h-4 w-40" />
                 </div>
                 <SkeletonBlock class="h-6 w-56" />
